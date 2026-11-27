@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 
 export default defineConfig({
   testDir: './tests',
-  use: { baseURL: 'http://localhost:18080', browserName: 'chromium' },
+  use: { baseURL: 'http://localhost:18080' },
   webServer: {
     command: 'go run ./cmd/notes',
     cwd: '..',

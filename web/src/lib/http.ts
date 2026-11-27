@@ -7,7 +7,6 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     signal: AbortSignal.timeout(10_000),
     ...init,
     headers: { 'Content-Type': 'application/json', ...init.headers },
-    credentials: 'same-origin',
   })
   if (!response.ok) {
     const body = await response.json().catch(() => ({ message: `Request failed (${response.status})` }))
