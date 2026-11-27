@@ -1,0 +1,83 @@
+# Notes
+
+A small, single-user, self-hosted Markdown notebook. Go serves an embedded
+Vue 3 + TypeScript frontend. The mounted filesystem is the source of truth:
+notes are ordinary Markdown files, not database records.
+
+## Product intentions
+
+- Ship a Docker image; users mount a volume and the app writes `.md` files
+  directly into it.
+- One username and password, not a multi-user account system.
+- List pages in a left sidebar. Directories are optional, just like a filesystem:
+  notes can live at the root or inside nested folders.
+- Keep an encrypted browser copy for offline access and editing. Use IndexedDB;
+  avoid OPFS unless there is a concrete reason to change.
+- Remember this device: persist a non-extractable browser encryption key so
+  reopening offline does not require a password. Be clear that someone with
+  access to the browser profile can still read the notes.
+- Never silently overwrite conflicting edits or discard unsynced notes.
+
+## Editor and design
+
+- Match SilverBullet's editing behavior, not its branding or unrelated features.
+  CodeMirror 6 is the shared foundation; reuse existing libraries where practical.
+- Render formatting immediately, including on the active line. Cursor presence
+  reveals that line's Markdown syntax; it does not turn off formatting.
+- Example: `**bold text**` stays bold while editing, with red asterisks.
+  Hide the asterisks when the cursor leaves the line.
+- Heading hashes belong in a fixed gutter. They must never shift heading text
+  when the cursor enters or leaves. Match the heading's font size and dim them.
+- Default to dark mode. No logo, marketing copy, or decorative chrome.
+- Keep the editor centered with a readable maximum width, not full-screen text.
+- Show the filename at the top as an immediately editable field. Editing its
+  path also moves the file into a directory.
+- Keep the left sidebar compact and simple. Preserve keyboard access and a
+  usable mobile layout.
+- Full SilverBullet parity remains the goal; do not claim unsupported features
+  are implemented.
+
+## Code intentions
+
+- KISS. Clean code, no bullshit. Prefer deletion and platform defaults over
+  boilerplate, speculative abstractions, dependencies, or configuration.
+- Do not spell out default settings. Override defaults only for a concrete
+  requirement, security issue, or data-loss risk.
+- Use idiomatic Go with `cmd/`, `internal/`, and `pkg/`. Do not create packages
+  or interfaces merely to fill a project template.
+- Use `envconfig` in `internal/config` and `tygo` for shared TypeScript types.
+- Prefer Go's standard HTTP library. If a framework becomes necessary, use Echo.
+- **Use the `/go-code-style` skill for all Go code changes and reviews.**
+  Follow its KISS-first guidance, early returns, concrete types, concise comments,
+  immediate deferred closes, `gofmt`, and focused tests.
+- Frontend code uses Vue Composition API, `<script setup lang="ts">`, typed
+  props/events, and small focused components.
+- Keep filesystem confinement, authentication, encryption, atomic writes, and
+  conflict checks. Simplicity is not permission to remove data safety.
+- Do not overwrite user notes, `.env`, or unrelated user changes.
+
+## Structure
+
+```text
+cmd/notes/           Startup and graceful shutdown
+internal/config/    Environment configuration
+internal/server/    HTTP API, authentication, embedded asset serving
+internal/store/     Confined Markdown filesystem and revision checks
+pkg/api/            Go wire types; source for tygo
+web/src/components/ Vue UI and CodeMirror host
+web/src/editor/     Markdown live-preview decorations
+web/src/composables/ Workspace state and actions
+web/src/lib/        Encrypted IndexedDB storage, HTTP, synchronization
+web/src/api/        Generated TypeScript wire types; do not edit by hand
+web/tests/          Real-browser tests
+web/embed.go        Embeds the compiled frontend
+```
+
+## Checks
+
+- `make types` after changing API types.
+- `gofmt` after changing Go files.
+- `make test` builds the app and runs Go race checks and frontend unit tests.
+- `cd web && npm run test:browser` checks the production UI, editing, and offline
+  behavior. Build the frontend first after UI changes.
+- Check desktop and mobile layouts after changing the design.
