@@ -11,7 +11,7 @@ const reconnect = ref(false)
 const loginDialog = ref<HTMLDialogElement>()
 const sidebarOpen = ref(false)
 const filename = ref('')
-watch(selected, path => { filename.value = path }, { immediate: true })
+watch(selected, path => { filename.value = path.slice(0, -3) }, { immediate: true })
 watch(reconnect, async open => {
   await nextTick()
   if (open) loginDialog.value?.showModal()
@@ -22,11 +22,11 @@ async function action(fn: () => Promise<void>) {
 }
 function select(path: string) { w.select(path); sidebarOpen.value = false }
 async function rename() {
-  await action(() => w.move(filename.value))
-  filename.value = selected.value
+  await action(() => w.move(`${filename.value}.md`))
+  filename.value = selected.value.slice(0, -3)
 }
 function finishRename(event: KeyboardEvent) {
-  if (event.key === 'Escape') filename.value = selected.value
+  if (event.key === 'Escape') filename.value = selected.value.slice(0, -3)
   const input = event.target as HTMLInputElement
   input.blur()
 }

@@ -25,7 +25,8 @@ Back up the mounted directory. Browser storage is a cache, not a backup.
 
 - Create `Idea.md` at the root, or `Projects/Idea.md` inside a directory.
 - Edit the filename at the top to rename or move a page. Press Enter or leave
-  the field to save; Escape cancels. Directories are created automatically.
+  the field to save; Escape cancels. The `.md` extension is hidden and fixed.
+  Directories are created automatically.
 - Edits save to encrypted browser storage first, then sync to disk.
 - Reconnecting syncs pending edits. Conflicts keep both versions, with your
   changes in a separately named conflict file.

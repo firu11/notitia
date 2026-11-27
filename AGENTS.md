@@ -31,7 +31,8 @@ notes are ordinary Markdown files, not database records.
 - Default to dark mode. No logo, marketing copy, or decorative chrome.
 - Keep the editor centered with a readable maximum width, not full-screen text.
 - Show the filename at the top as an immediately editable field. Editing its
-  path also moves the file into a directory.
+  path also moves the file into a directory. Hide the `.md` extension in this
+  field; always preserve it on disk, outside the editable name.
 - Keep the left sidebar compact and simple. Preserve keyboard access and a
   usable mobile layout.
 - Full SilverBullet parity remains the goal; do not claim unsupported features
