@@ -23,7 +23,8 @@ Back up the mounted directory. Browser storage is a cache, not a backup.
 
 ## Usage
 
-- Create `Idea.md` at the root, or `Projects/Idea.md` inside a directory.
+- Click **+** to create `new-note` immediately. Its name is selected at the top:
+  type to rename it, or press Enter to keep it. Existing names get a numeric suffix.
 - Edit the filename at the top to rename or move a page. Press Enter or leave
   the field to save; Escape cancels. The `.md` extension is hidden and fixed.
   Directories are created automatically.

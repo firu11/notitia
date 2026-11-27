@@ -19,9 +19,28 @@ function submit() {
     <form @submit.prevent="submit">
       <label>Username<input v-model="username" name="username" autocomplete="username" required autofocus /></label>
       <label>Password<input v-model="password" name="password" type="password" autocomplete="current-password" required /></label>
-      <button class="primary" :disabled="busy" type="submit">{{ busy ? 'Signing in…' : 'Open notebook' }}</button>
+      <button :disabled="busy" type="submit">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
       <button v-if="reconnect" type="button" @click="emit('cancel')">Keep working offline</button>
     </form>
     <small>This device remembers your encrypted offline notebook. Only sign in on a device you trust.</small>
   </section>
 </template>
+
+<style scoped>
+.login-panel {
+  width: min(100%, 380px);
+  padding: 24px;
+}
+
+form {
+  margin: 24px 0;
+}
+
+button {
+  justify-self: center;
+}
+
+small {
+  display: block;
+}
+</style>

@@ -96,13 +96,14 @@ export function useWorkspace() {
     })
   }
 
-  async function create(path: string) {
-    path = normalize(path)
+  async function create() {
+    let path = 'new-note.md'
     const created = await mutate(state => {
-      if (state.pages.some(p => p.path === path)) throw new Error('That page already exists.')
+      for (let n = 2; state.pages.some(p => p.path === path); n++) path = `new-note-${n}.md`
       state.pages.push({ path, content: '', revision: '', dirty: true })
     })
     if (created) select(path)
+    return created
   }
 
   async function move(path: string) {

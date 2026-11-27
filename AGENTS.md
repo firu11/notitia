@@ -29,6 +29,20 @@ notes are ordinary Markdown files, not database records.
 - Heading hashes belong in a fixed gutter. They must never shift heading text
   when the cursor enters or leaves. Match the heading's font size and dim them.
 - Default to dark mode. No logo, marketing copy, or decorative chrome.
+- Take control styling cues from git-calendar.org: compact neutral surfaces,
+  consistent sizing, monospace filenames, and visible keyboard focus. No
+  Bootstrap-style chrome or oversized colored primary buttons.
+- Buttons move down exactly 1px while pressed and return instantly on release.
+  Icon-only buttons must be perfect squares.
+- Use Lucide SVG icons, not text glyphs. Icons must be unselectable.
+- Inputs have no focus outline or border; use a subtle background change.
+- Align sidebar search text with the file tree. The plus button creates
+  `new-note` immediately and selects its name in the top field for renaming.
+  Use numbered names when needed; Enter accepts the default name.
+- Center the login panel and its submit button. The submit label is "Sign in".
+- Global CSS holds tokens, element defaults, and shared control utilities.
+  Component-specific layout and editor styles belong in scoped component CSS,
+  with minimal overrides.
 - Keep the editor centered with a readable maximum width, not full-screen text.
 - Show the filename at the top as an immediately editable field. Editing its
   path also moves the file into a directory. Hide the `.md` extension in this
