@@ -1,0 +1,11 @@
+web/node_modules
+web/dist
+data
+.env
+.git
+test-results
+playwright-report
+.test-data
+notes
+**/test-results
+**/playwright-report

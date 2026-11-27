@@ -1,0 +1,40 @@
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { createHash } from 'node:crypto'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    {
+      name: 'offline-shell',
+      generateBundle(_, bundle) {
+        const files = ['/', ...Object.keys(bundle).map(name => '/' + name)]
+        const version = JSON.stringify(createHash('sha256').update(files.join('|')).digest('hex').slice(0, 16))
+        this.emitFile({
+          type: 'asset', fileName: 'sw.js',
+          source: `
+const files = ${JSON.stringify(files)};
+const cacheName = 'notes-shell-' + ${version};
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(key => key.startsWith('notes-shell-') && key !== cacheName).map(key => caches.delete(key))
+  )).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (!files.includes(url.pathname)) return;
+  event.respondWith(caches.open(cacheName).then(async cache =>
+    await cache.match(url.pathname) || fetch(event.request)
+  ));
+});
+`,
+        })
+      },
+    },
+  ],
+  server: { proxy: { '/api': 'http://localhost:8080' } },
+})

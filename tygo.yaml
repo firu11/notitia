@@ -1,0 +1,3 @@
+packages:
+  - path: notes/pkg/api
+    output_path: web/src/api/types.ts
