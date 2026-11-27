@@ -26,6 +26,8 @@ notes are ordinary Markdown files, not database records.
   reveals that line's Markdown syntax; it does not turn off formatting.
 - Example: `**bold text**` stays bold while editing, with red asterisks.
   Hide the asterisks when the cursor leaves the line.
+- Inside a fenced code block, keep both fences and the language label visible
+  whenever the cursor is anywhere in that block, including blank lines.
 - Heading hashes belong in a fixed gutter. They must never shift heading text
   when the cursor enters or leaves. Match the heading's font size and dim them.
 - Default to dark mode. No logo, marketing copy, or decorative chrome.

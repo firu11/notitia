@@ -65,9 +65,9 @@ export function decorations(state: EditorState): DecorationSet {
     const end = state.doc.lineAt(selection.to).to
     return from <= end && to >= start
   })
-  const syntax = (from: number, to: number) => {
+  const syntax = (from: number, to: number, visible = active(from, to)) => {
     if (to <= from) return
-    ranges.push((active(from, to) ? Decoration.mark({ class: 'md-syntax' }) : Decoration.replace({})).range(from, to))
+    ranges.push((visible ? Decoration.mark({ class: 'md-syntax' }) : Decoration.replace({})).range(from, to))
   }
   // ponytail: rebuild document decorations; move to incremental ranges for very large notes
   syntaxTree(state).iterate({
@@ -98,7 +98,8 @@ export function decorations(state: EditorState): DecorationSet {
         return false
       }
       if (['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo'].includes(name)) {
-        syntax(from, to)
+        const parent = node.node.parent
+        syntax(from, to, parent?.name === 'FencedCode' ? active(parent.from, parent.to) : current)
       }
       if (name === 'ListMark') {
         if (current || !/^[-+*]$/.test(text)) {

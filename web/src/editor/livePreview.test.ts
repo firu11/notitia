@@ -66,3 +66,25 @@ test('inline Markdown delimiters hide when the cursor leaves their line', () => 
   expect(classes(state)).toContain('md-strong')
   expect(classes(state)).not.toContain('md-syntax')
 })
+
+test('code fences and language stay visible anywhere inside their block', () => {
+  const doc = 'Before\n\n```ts\nconst a = 1\n\nconst b = 2\n```\n\nAfter\n\n```go\nother()\n```'
+  let state = EditorState.create({ doc, extensions: [markdown()] })
+  const first = doc.indexOf('```ts')
+  const end = doc.indexOf('```', first + 3) + 3
+  const visible = (from: number, to: number) => {
+    const markers: string[] = []
+    decorations(state).between(from, to, (start, end, value) => {
+      if (value.spec.class === 'md-syntax') markers.push(doc.slice(start, end))
+    })
+    return markers
+  }
+  expect(visible(first, end)).toEqual([])
+  for (const position of [first, doc.indexOf('const a'), doc.indexOf('\n\n', first) + 1, doc.indexOf('const b'), end - 1]) {
+    state = state.update({ selection: EditorSelection.cursor(position) }).state
+    expect(visible(first, end)).toEqual(['```', 'ts', '```'])
+    expect(visible(doc.indexOf('```go'), doc.length)).toEqual([])
+  }
+  state = state.update({ selection: EditorSelection.cursor(doc.indexOf('After')) }).state
+  expect(visible(first, end)).toEqual([])
+})
