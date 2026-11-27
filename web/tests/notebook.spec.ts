@@ -58,6 +58,16 @@ test('writes Markdown, preserves heading alignment, and reopens encrypted notes 
     }
     return -1
   })
+  const gutter = await page.locator('.md-heading-marker').evaluate(el => {
+    const range = document.createRange()
+    range.setStart(el.firstChild!, 0)
+    range.setEnd(el.firstChild!, 1)
+    const hashEnd = range.getBoundingClientRect().right
+    range.setStart(el.firstChild!, 1)
+    range.setEnd(el.firstChild!, 2)
+    return { hashEnd, space: range.getBoundingClientRect().width }
+  })
+  expect(Math.abs(before - gutter.hashEnd - gutter.space)).toBeLessThan(.5)
   await editor.press('Control+End')
   const after = await heading.evaluate(el => {
     const range = document.createRange()

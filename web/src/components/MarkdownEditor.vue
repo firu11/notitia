@@ -104,7 +104,7 @@ onBeforeUnmount(() => view?.destroy())
 
 .markdown-editor :deep(.md-heading-marker) {
   position: absolute;
-  right: calc(100% + .4em);
+  right: 100%;
   top: .65em;
   color: var(--muted);
   font-size: inherit;

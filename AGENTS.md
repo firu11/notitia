@@ -30,6 +30,7 @@ notes are ordinary Markdown files, not database records.
   whenever the cursor is anywhere in that block, including blank lines.
 - Heading hashes belong in a fixed gutter. They must never shift heading text
   when the cursor enters or leaves. Match the heading's font size and dim them.
+  Leave only one space between the hashes and the heading text.
 - Default to dark mode. No logo, marketing copy, or decorative chrome.
 - Take control styling cues from git-calendar.org: compact neutral surfaces,
   consistent sizing, monospace filenames, and visible keyboard focus. No
