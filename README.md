@@ -24,19 +24,21 @@ Back up the mounted directory. Browser storage is a cache, not a backup.
 ## Usage
 
 - Create `Idea.md` at the root, or `Projects/Idea.md` inside a directory.
-- **Move** changes a page's path; directories are created automatically.
+- Edit the filename at the top to rename or move a page. Press Enter or leave
+  the field to save; Escape cancels. Directories are created automatically.
 - Edits save to encrypted browser storage first, then sync to disk.
 - Reconnecting syncs pending edits. Conflicts keep both versions, with your
   changes in a separately named conflict file.
-- **Download** exports the current editor text, including when offline.
+- The **⋯** menu contains Download and Delete. Download exports the current
+  editor text, including when offline.
 - **Sign out & forget device** removes the local notebook and key. Pending
   edits must be synced first. Sessions also expire when the server restarts;
   cached notes remain available until you forget the device.
 
-The CodeMirror 6 editor implements line-based live preview for headings,
-emphasis, links, lists, tasks, images, quotes, rules, and code. Heading markers
-remain editable in a fixed gutter and never indent the heading text. Ctrl/Cmd
-click opens rendered links.
+The default UI is dark, with a compact sidebar and centered editor. CodeMirror 6
+keeps Markdown formatting rendered while editing; the active line reveals red
+syntax markers. Heading hashes stay in a fixed gutter at the heading's font
+size. Ctrl/Cmd click opens rendered links.
 
 This uses the same editor foundation as SilverBullet, **not its complete editor
 implementation**. Full SilverBullet parity, rich table rendering, wiki links,

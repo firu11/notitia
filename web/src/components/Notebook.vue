@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useWorkspace } from '../composables/useWorkspace'
 import LoginForm from './LoginForm.vue'
 import MarkdownEditor from './MarkdownEditor.vue'
@@ -10,9 +10,8 @@ const { pages, ready, loading, loginPending, needsLogin, error, notice, status, 
 const reconnect = ref(false)
 const loginDialog = ref<HTMLDialogElement>()
 const sidebarOpen = ref(false)
-const moving = ref(false)
-const destination = ref('')
-const words = computed(() => draft.value.trim().split(/\s+/).filter(Boolean).length)
+const filename = ref('')
+watch(selected, path => { filename.value = path }, { immediate: true })
 watch(reconnect, async open => {
   await nextTick()
   if (open) loginDialog.value?.showModal()
@@ -21,7 +20,16 @@ watch(reconnect, async open => {
 async function action(fn: () => Promise<void>) {
   try { await fn() } catch (e) { error.value = e instanceof Error ? e.message : 'Action failed.' }
 }
-function select(path: string) { w.select(path); sidebarOpen.value = false; moving.value = false }
+function select(path: string) { w.select(path); sidebarOpen.value = false }
+async function rename() {
+  await action(() => w.move(filename.value))
+  filename.value = selected.value
+}
+function finishRename(event: KeyboardEvent) {
+  if (event.key === 'Escape') filename.value = selected.value
+  const input = event.target as HTMLInputElement
+  input.blur()
+}
 async function remove() {
   if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) await w.remove()
 }
@@ -47,37 +55,28 @@ function download() {
     <main class="writing-pane">
       <header class="toolbar">
         <button class="mobile-menu" aria-label="Toggle pages" @click="sidebarOpen = !sidebarOpen">☰</button>
-        <span class="breadcrumb">{{ selected || 'Your notebook' }}</span>
-        <div class="page-actions">
-          <template v-if="selected">
-            <button @click="destination = selected; moving = !moving">Move</button>
+        <input v-if="selected" v-model="filename" class="filename" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter="finishRename" @keydown.esc="finishRename" />
+        <details v-if="selected" class="page-actions">
+          <summary aria-label="Page actions" title="Page actions">⋯</summary>
+          <div class="page-menu">
             <button @click="download">Download</button>
             <button class="delete-action" :disabled="saving > 0" @click="action(remove)">Delete</button>
-          </template>
-        </div>
+          </div>
+        </details>
       </header>
       <div v-if="error" class="message error" role="alert">{{ error }} <button aria-label="Dismiss error" @click="error = ''">×</button></div>
       <div v-if="notice" class="message" role="status">{{ notice }} <button aria-label="Dismiss notification" @click="notice = ''">×</button></div>
       <div v-if="needsLogin" class="message">Sign in to sync. Your local notes are still available. <button @click="reconnect = true">Sign in</button></div>
-      <form v-if="moving" class="move-form" @submit.prevent="action(async () => { await w.move(destination); moving = false })">
-        <label>Move to<input v-model="destination" aria-label="Destination path" required /></label>
-        <button class="primary" type="submit">Move page</button>
-        <button type="button" @click="moving = false">Cancel</button>
-      </form>
       <div class="editor-scroll">
         <MarkdownEditor v-if="selected" :key="selected" :path="selected" :content="draft" @change="w.edit" />
         <section v-else class="empty-notebook">
-          <span class="empty-symbol" aria-hidden="true">¶</span>
-          <h1>Give a thought a home.</h1>
-          <p>Create a page in the sidebar. A name is enough.<br />Folders can come later.</p>
+          <p>No page selected.</p>
           <button class="primary" @click="action(() => w.create('Untitled.md'))">Create your first page</button>
         </section>
       </div>
       <footer class="statusbar">
-        <span class="sync-indicator" :class="{ pending: pending || saving }" aria-hidden="true" />
         <span role="status">{{ saving ? 'Saving on this device…' : status }}</span>
         <button @click="w.sync">Sync now{{ pending ? ` (${pending})` : '' }}</button>
-        <span class="word-count">{{ words }} {{ words === 1 ? 'word' : 'words' }}</span>
       </footer>
     </main>
     <dialog ref="loginDialog" class="reconnect-dialog" aria-label="Sign in to sync" @close="reconnect = false" @cancel="reconnect = false">

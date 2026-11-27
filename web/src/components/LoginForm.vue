@@ -14,9 +14,8 @@ function submit() {
 
 <template>
   <section class="login-panel" aria-labelledby="login-title">
-    <div class="brand-mark" aria-hidden="true">n.</div>
-    <h1 id="login-title">{{ reconnect ? 'Reconnect your notebook' : 'A place for your thoughts.' }}</h1>
-    <p>{{ reconnect ? 'Your notes are still available on this device. Sign in to sync with the server.' : 'Your notes. Plain Markdown. On your own server.' }}</p>
+    <h1 id="login-title">{{ reconnect ? 'Sign in to sync' : 'Sign in' }}</h1>
+    <p v-if="reconnect">Your notes are still available on this device.</p>
     <form @submit.prevent="submit">
       <label>Username<input v-model="username" name="username" autocomplete="username" required autofocus /></label>
       <label>Password<input v-model="password" name="password" type="password" autocomplete="current-password" required /></label>

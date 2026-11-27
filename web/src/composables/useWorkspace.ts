@@ -70,8 +70,10 @@ export function useWorkspace() {
       status.value = 'Saved on this device'
       clearTimeout(timer)
       timer = setTimeout(() => { void sync() }, 700)
+      return true
     } catch (e) {
       error.value = `Not saved: ${message(e)}. Keep this tab open and copy your text somewhere safe.`
+      return false
     } finally { saving.value-- }
   }
 
@@ -96,41 +98,36 @@ export function useWorkspace() {
 
   async function create(path: string) {
     path = normalize(path)
-    if (!path) return
-    let created = false
-    await mutate(state => {
+    const created = await mutate(state => {
       if (state.pages.some(p => p.path === path)) throw new Error('That page already exists.')
       state.pages.push({ path, content: '', revision: '', dirty: true })
-      created = true
     })
     if (created) select(path)
   }
 
   async function move(path: string) {
     path = normalize(path)
-    if (!path || path === selected.value) return
+    if (path === selected.value) return
     const old = selected.value
-    let moved = false
-    await mutate(state => {
+    const moved = await mutate(state => {
       if (state.pages.some(p => p.path === path)) throw new Error('That page already exists.')
       const page = state.pages.find(p => p.path === old)
-      if (!page) return
+      if (!page) throw new Error('This page no longer exists.')
       // write the new file before deleting the old one during sync
       state.pages.unshift({ path, content: page.content, revision: '', dirty: true })
       page.deleted = true
       page.dirty = true
-      moved = true
     })
     if (moved) select(path)
   }
 
   async function remove() {
     const path = selected.value
-    await mutate(state => {
+    const removed = await mutate(state => {
       const page = state.pages.find(p => p.path === path)
       if (page) Object.assign(page, { deleted: true, dirty: true })
     })
-    select(visible.value[0]?.path ?? '')
+    if (removed) select(visible.value[0]?.path ?? '')
   }
 
   async function sync() {
