@@ -55,7 +55,7 @@ function safeURL(value: string, images = false) {
 
 const classes: Record<string, string> = {
   StrongEmphasis: 'md-strong', Emphasis: 'md-em', Strikethrough: 'md-strike',
-  InlineCode: 'md-inline-code', Link: 'md-link', Blockquote: 'md-quote',
+  InlineCode: 'md-inline-code', Blockquote: 'md-quote',
 }
 
 export function decorations(state: EditorState): DecorationSet {
@@ -65,8 +65,9 @@ export function decorations(state: EditorState): DecorationSet {
     const end = state.doc.lineAt(selection.to).to
     return from <= end && to >= start
   })
-  const hide = (from: number, to: number) => {
-    if (to > from) ranges.push(Decoration.replace({}).range(from, to))
+  const syntax = (from: number, to: number) => {
+    if (to <= from) return
+    ranges.push((active(from, to) ? Decoration.mark({ class: 'md-syntax' }) : Decoration.replace({})).range(from, to))
   }
   // ponytail: rebuild document decorations; move to incremental ranges for very large notes
   syntaxTree(state).iterate({
@@ -92,26 +93,45 @@ export function decorations(state: EditorState): DecorationSet {
           ranges.push(Decoration.line({ class: 'md-code-line' }).range(state.doc.line(n).from))
         }
       }
-      if (name === 'HeaderMark') return false
-      if (current) return
-      if (['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo'].includes(name)) {
-        hide(from, to)
+      if (name === 'HeaderMark') {
+        if (from !== node.node.parent?.from || node.node.parent?.name.startsWith('SetextHeading')) syntax(from, to)
+        return false
       }
-      if (name === 'ListMark' && /^[-+*]$/.test(text)) {
-        ranges.push(Decoration.replace({ widget: new Marker('•', 'md-bullet') }).range(from, to))
+      if (['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo'].includes(name)) {
+        syntax(from, to)
+      }
+      if (name === 'ListMark') {
+        if (current || !/^[-+*]$/.test(text)) {
+          ranges.push(Decoration.mark({ class: current ? 'md-list-marker md-syntax' : 'md-list-marker' }).range(from, to))
+        } else {
+          ranges.push(Decoration.replace({ widget: new Marker('•', 'md-bullet') }).range(from, to))
+        }
       }
       if (name === 'TaskMarker') {
-        ranges.push(Decoration.replace({ widget: new Checkbox(text.toLowerCase() === '[x]', from) }).range(from, to))
+        const widget = new Checkbox(text.toLowerCase() === '[x]', from)
+        if (current) {
+          ranges.push(Decoration.widget({ widget, side: -1 }).range(from))
+          syntax(from, to)
+        } else {
+          ranges.push(Decoration.replace({ widget }).range(from, to))
+        }
       }
       if (name === 'HorizontalRule') {
-        ranges.push(Decoration.replace({ widget: new Marker('', 'md-rule') }).range(from, to))
+        ranges.push(Decoration.line({ class: 'md-rule-line' }).range(line.from))
+        syntax(from, to)
         return false
       }
       if (name === 'Image') {
         const match = /^!\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/.exec(text)
         const url = match && safeURL(match[2], true)
         if (match && url) {
-          ranges.push(Decoration.replace({ widget: new ImageWidget(url, match[1]) }).range(from, to))
+          const widget = new ImageWidget(url, match[1])
+          if (current) {
+            syntax(from, to)
+            ranges.push(Decoration.widget({ widget, side: 1 }).range(to))
+          } else {
+            ranges.push(Decoration.replace({ widget }).range(from, to))
+          }
           return false
         }
       }
@@ -119,10 +139,9 @@ export function decorations(state: EditorState): DecorationSet {
         const match = /^\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/.exec(text)
         const url = match && safeURL(match[2])
         if (match && url) {
-          hide(from, from + 1)
-          hide(from + 1 + match[1].length, to)
+          syntax(from, from + 1)
+          syntax(from + 1 + match[1].length, to)
           ranges.push(Decoration.mark({ attributes: { 'data-href': url }, class: 'md-link' }).range(from + 1, from + 1 + match[1].length))
-          return false
         }
       }
     },

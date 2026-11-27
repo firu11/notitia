@@ -3,12 +3,13 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { markdown, markdownKeymap } from '@codemirror/lang-markdown'
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
+import { tags } from '@lezer/highlight'
 import { livePreview } from '../editor/livePreview'
 
-const props = defineProps<{ content: string; path: string }>()
+const props = defineProps<{ content: string }>()
 const emit = defineEmits<{ change: [content: string] }>()
 const host = ref<HTMLDivElement>()
 let view: EditorView | undefined
@@ -18,9 +19,15 @@ function state() {
   return EditorState.create({
     doc: props.content,
     extensions: [
-      history(), drawSelection(), EditorView.lineWrapping,
-      markdown({ codeLanguages: languages }),
-      syntaxHighlighting(defaultHighlightStyle),
+      history(), drawSelection(), EditorView.lineWrapping, EditorView.darkTheme.of(true),
+      markdown({ base: markdownLanguage, codeLanguages: languages }),
+      syntaxHighlighting(HighlightStyle.define([
+        { tag: tags.keyword, color: '#c9a1df' },
+        { tag: tags.string, color: '#a8c29f' },
+        { tag: [tags.number, tags.bool], color: '#d1b58d' },
+        { tag: tags.comment, color: '#92969f' },
+        { tag: [tags.function(tags.variableName), tags.typeName], color: '#b6c8de' },
+      ])),
       keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: 'true' }),
@@ -31,7 +38,6 @@ function state() {
   })
 }
 onMounted(() => { view = new EditorView({ state: state(), parent: host.value }) })
-watch(() => props.path, () => { view?.setState(state()) })
 watch(() => props.content, content => {
   if (!view || view.state.doc.toString() === content) return
   external = true

@@ -68,7 +68,7 @@ function download() {
       <div v-if="notice" class="message" role="status">{{ notice }} <button aria-label="Dismiss notification" @click="notice = ''">×</button></div>
       <div v-if="needsLogin" class="message">Sign in to sync. Your local notes are still available. <button @click="reconnect = true">Sign in</button></div>
       <div class="editor-scroll">
-        <MarkdownEditor v-if="selected" :key="selected" :path="selected" :content="draft" @change="w.edit" />
+        <MarkdownEditor v-if="selected" :key="selected" :content="draft" @change="w.edit" />
         <section v-else class="empty-notebook">
           <p>No page selected.</p>
           <button class="primary" @click="action(() => w.create('Untitled.md'))">Create your first page</button>
