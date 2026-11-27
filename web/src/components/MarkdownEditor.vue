@@ -141,7 +141,12 @@ onBeforeUnmount(() => view?.destroy())
 .markdown-editor :deep(.md-bullet), .markdown-editor :deep(.md-list-marker) {
   display: inline-block;
   min-width: 1ch;
+  color: var(--muted);
   text-align: center;
+}
+
+.markdown-editor :deep(.md-bullet) {
+  transform: scale(.65);
 }
 
 .markdown-editor :deep(.md-syntax), .markdown-editor :deep(.md-syntax span) {

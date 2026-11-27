@@ -36,14 +36,19 @@ test('writes Markdown, preserves heading alignment, and reopens encrypted notes 
   expect(await filename.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, 8])
   await filename.press('Enter')
   const editor = page.getByRole('textbox', { name: 'Markdown editor' })
-  await editor.fill('# A private heading\n\nSome **bold** thoughts.\n\n- [ ] A task')
+  await editor.fill('# A private heading\n\nSome **bold** thoughts.\n\n1. An ordered item\n\n- [ ] A task')
   await expect(page.getByText('All changes synced', { exact: true })).toBeVisible()
   const response = await context.request.get('/api/pages')
   expect(await response.json()).toEqual([expect.objectContaining({
-    path: 'new-note.md', content: '# A private heading\n\nSome **bold** thoughts.\n\n- [ ] A task',
+    path: 'new-note.md', content: '# A private heading\n\nSome **bold** thoughts.\n\n1. An ordered item\n\n- [ ] A task',
   })])
   const heading = page.locator('.md-h1')
-  await editor.press('Control+Home')
+  await heading.click()
+  await expect(page.locator('.md-bullet')).toHaveText('▪')
+  await expect(page.locator('.md-bullet')).toHaveCSS('transform', 'matrix(0.65, 0, 0, 0.65, 0, 0)')
+  await expect(page.locator('.md-bullet')).toHaveCSS('color', 'rgb(146, 150, 159)')
+  await expect(page.locator('.md-list-marker')).toHaveText('1.')
+  await expect(page.locator('.md-list-marker')).toHaveCSS('color', 'rgb(146, 150, 159)')
   expect(await page.locator('.md-heading-marker').evaluate(el => getComputedStyle(el).fontSize)).toBe(
     await heading.evaluate(el => getComputedStyle(el).fontSize),
   )
@@ -68,7 +73,7 @@ test('writes Markdown, preserves heading alignment, and reopens encrypted notes 
     return { hashEnd, space: range.getBoundingClientRect().width }
   })
   expect(Math.abs(before - gutter.hashEnd - gutter.space)).toBeLessThan(.5)
-  await editor.press('Control+End')
+  await page.locator('.cm-line').filter({ hasText: 'thoughts.' }).click()
   const after = await heading.evaluate(el => {
     const range = document.createRange()
     const text = [...el.childNodes].find(node => node.textContent?.includes('A private heading'))

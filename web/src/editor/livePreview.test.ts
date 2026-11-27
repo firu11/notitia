@@ -88,3 +88,20 @@ test('code fences and language stay visible anywhere inside their block', () => 
   state = state.update({ selection: EditorSelection.cursor(doc.indexOf('After')) }).state
   expect(visible(first, end)).toEqual([])
 })
+
+test('unordered lists render small squares without changing ordered lists', () => {
+  const doc = '- first\n+ second\n* third\n\n1. ordered\n\nOutside'
+  const state = EditorState.create({
+    doc,
+    selection: EditorSelection.cursor(doc.length),
+    extensions: [markdown()],
+  })
+  const bullets: string[] = []
+  let ordered = ''
+  decorations(state).between(0, doc.length, (from, to, value) => {
+    if (value.spec.widget?.className === 'md-bullet') bullets.push(value.spec.widget.text)
+    if (value.spec.class === 'md-list-marker') ordered = doc.slice(from, to)
+  })
+  expect(bullets).toEqual(['▪', '▪', '▪'])
+  expect(ordered).toBe('1.')
+})

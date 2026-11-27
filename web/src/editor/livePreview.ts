@@ -105,7 +105,7 @@ export function decorations(state: EditorState): DecorationSet {
         if (current || !/^[-+*]$/.test(text)) {
           ranges.push(Decoration.mark({ class: current ? 'md-list-marker md-syntax' : 'md-list-marker' }).range(from, to))
         } else {
-          ranges.push(Decoration.replace({ widget: new Marker('•', 'md-bullet') }).range(from, to))
+          ranges.push(Decoration.replace({ widget: new Marker('▪', 'md-bullet') }).range(from, to))
         }
       }
       if (name === 'TaskMarker') {
