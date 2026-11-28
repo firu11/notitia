@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -14,6 +13,14 @@ import (
 	"notes/internal/config"
 	"notes/internal/store"
 )
+
+const contentSecurityPolicy = "default-src 'self'; " +
+	"style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' https: data:; " +
+	"object-src 'none'; " +
+	"base-uri 'none'; " +
+	"frame-ancestors 'none'; " +
+	"form-action 'self'"
 
 type Server struct {
 	config config.Config
@@ -29,37 +36,23 @@ type Server struct {
 // New returns the application handler
 func New(c config.Config, st *store.Store, assets fs.FS) http.Handler {
 	s := &Server{config: c, store: st, key: sessionKey(c)}
-	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/login", s.login)
-	mux.HandleFunc("POST /api/logout", s.logout)
-	mux.HandleFunc("GET /api/pages", s.authorized(s.listPages))
-	mux.HandleFunc("PUT /api/pages", s.authorized(s.writePage))
-	mux.HandleFunc("DELETE /api/pages", s.authorized(s.deletePage))
-	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
-		fail(w, http.StatusNotFound, "not found")
-	})
-	files := http.FileServerFS(assets)
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		// page names cannot contain dots, so /school is the client route for school.md
-		if !strings.Contains(r.URL.Path, ".") {
-			http.ServeFileFS(w, r, assets, "index.html")
-			return
-		}
-		files.ServeHTTP(w, r)
-	})
 
 	csrf := http.NewCrossOriginProtection()
 	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "cross-origin request denied")
 	}))
-	handler := csrf.Handler(mux)
+
+	return secureHeaders(csrf.Handler(s.routes(assets)))
+}
+
+func secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
-		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+		h.Set("Content-Security-Policy", contentSecurityPolicy)
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Content-Type-Options", "nosniff")
-		handler.ServeHTTP(w, r)
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -78,6 +71,7 @@ func (s *Server) writePage(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &p, 6*store.MaxSize+4096) {
 		return
 	}
+
 	p, err := s.store.Write(p)
 	if err != nil {
 		storeError(w, err)

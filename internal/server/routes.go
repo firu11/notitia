@@ -1,0 +1,29 @@
+package server
+
+import (
+	"io/fs"
+	"net/http"
+)
+
+func (s *Server) routes(assets fs.FS) *http.ServeMux {
+	mux := http.NewServeMux()
+
+	// authentication
+	mux.HandleFunc("POST /api/login", s.login)
+	mux.HandleFunc("POST /api/logout", s.logout)
+
+	// pages
+	mux.HandleFunc("GET /api/pages", s.authorized(s.listPages))
+	mux.HandleFunc("PUT /api/pages", s.authorized(s.writePage))
+	mux.HandleFunc("DELETE /api/pages", s.authorized(s.deletePage))
+
+	// unknown API routes must not fall through to the frontend
+	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
+		fail(w, http.StatusNotFound, "not found")
+	})
+
+	// frontend
+	mux.Handle("GET /", static(assets))
+
+	return mux
+}
