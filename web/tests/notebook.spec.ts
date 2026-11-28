@@ -267,3 +267,67 @@ test('reveals both fences and language while editing anywhere inside a code bloc
   await page.locator('.cm-line').filter({ hasText: /^After$/ }).click()
   await expect(page.locator('.md-syntax')).toHaveCount(0)
 })
+
+test('tasks show either source or a styled checkbox, and toggle on disk', async ({ page, context }) => {
+  await page.goto('/')
+  await page.getByLabel('Username', { exact: true }).fill('test')
+  await page.getByLabel('Password', { exact: true }).fill('a-long-test-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'New page', exact: true }).click()
+  const filename = page.getByRole('textbox', { name: 'Filename' })
+  await expect(filename).toBeFocused()
+  await filename.fill('Tasks')
+  await filename.press('Enter')
+  await expect(page.getByRole('button', { name: 'Tasks', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('textbox', { name: 'Markdown editor' }).fill('- [ ] Task\n\nOutside')
+  const task = page.locator('.cm-line').filter({ hasText: 'Task' })
+  const outside = page.locator('.cm-line').filter({ hasText: /^Outside$/ })
+  const textPosition = () => task.evaluate(el => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const text = walker.currentNode.textContent ?? ''
+      const start = text.indexOf('Task')
+      if (start === -1) continue
+      const range = document.createRange()
+      range.setStart(walker.currentNode, start)
+      range.setEnd(walker.currentNode, start + 4)
+      const { x, y } = range.getBoundingClientRect()
+      return { x, y }
+    }
+    throw new Error('Task text not found')
+  })
+  await task.click()
+  await expect(page.getByRole('checkbox', { name: 'Toggle task' })).toHaveCount(0)
+  await expect(page.locator('.md-syntax')).toHaveText(['-', '[ ]'])
+  const marker = (await page.locator('.md-syntax').last().boundingBox())!
+  const positions = [await textPosition()]
+  await outside.click()
+  const checkbox = page.getByRole('checkbox', { name: 'Toggle task' })
+  await expect(checkbox).not.toBeChecked()
+  await expect(task).not.toContainText('[ ]')
+  await expect(checkbox).toHaveCSS('border-radius', '3px')
+  const box = (await checkbox.boundingBox())!
+  expect(Math.abs(box.x + box.width / 2 - marker.x - marker.width / 2)).toBeLessThan(.5)
+  positions.push(await textPosition())
+  await page.screenshot({ path: test.info().outputPath('unchecked-task.png') })
+  await checkbox.check()
+  await expect(checkbox).toBeChecked()
+  positions.push(await textPosition())
+  await expect(checkbox).toHaveCSS('background-color', 'rgb(182, 200, 222)')
+  await page.screenshot({ path: test.info().outputPath('checked-task.png') })
+  await task.click()
+  await expect(checkbox).toHaveCount(0)
+  await expect(page.locator('.md-syntax')).toHaveText(['-', '[x]'])
+  positions.push(await textPosition())
+  await outside.click()
+  await expect(checkbox).toBeChecked()
+  await expect(task).not.toContainText('[x]')
+  positions.push(await textPosition())
+  for (const position of positions) {
+    expect(Math.abs(position.x - positions[0].x)).toBeLessThan(.5)
+    expect(Math.abs(position.y - positions[0].y)).toBeLessThan(.5)
+  }
+  await expect(page.getByText('All changes synced', { exact: true })).toBeVisible()
+  const disk = await (await context.request.get('/api/pages')).json()
+  expect(disk).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'Tasks.md', content: '- [x] Task\n\nOutside' })]))
+})

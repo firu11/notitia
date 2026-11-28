@@ -33,6 +33,9 @@ notes are ordinary Markdown files, not database records.
   Leave only one space between the hashes and the heading text.
 - Render unordered-list bullets as small, dimmed squares, not circles.
   Dim ordered-list numbers too.
+- Task items show raw Markdown on the active line and a styled, clickable
+  checkbox off the active line. Never show both representations together.
+  Reserve the same width as the Markdown marker so task text does not shift.
 - Default to dark mode. No logo, marketing copy, or decorative chrome.
 - Take control styling cues from git-calendar.org: compact neutral surfaces,
   consistent sizing, monospace filenames, and visible keyboard focus. No

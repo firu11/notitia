@@ -21,7 +21,7 @@ test('headings keep editable markers in the gutter, hidden outside the active li
   expect(classes).toContain('md-heading md-h1')
 })
 
-test('tasks keep their checkbox and strikethrough stays rendered while editing', () => {
+test('tasks reveal source instead of a checkbox on the active line', () => {
   const doc = '- [ ] task\n\n~~strike~~'
   let state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] })
   const visible = (s: EditorState) => {
@@ -33,7 +33,8 @@ test('tasks keep their checkbox and strikethrough stays rendered while editing',
     })
     return { classes, widgets }
   }
-  expect(visible(state).widgets).toBe(1)
+  expect(visible(state).widgets).toBe(0)
+  expect(visible(state).classes).toContain('md-syntax')
   expect(visible(state).classes).toContain('md-strike')
   state = state.update({ selection: EditorSelection.cursor(doc.length) }).state
   expect(visible(state).widgets).toBe(2)

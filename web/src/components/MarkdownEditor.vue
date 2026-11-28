@@ -157,12 +157,7 @@ onBeforeUnmount(() => view?.destroy())
 }
 
 .markdown-editor :deep(.md-checkbox) {
-  width: 14px;
-  height: 14px;
-  margin: 0 6px 0 0;
-  accent-color: var(--accent);
-  vertical-align: middle;
-  cursor: pointer;
+  margin-inline: calc((3ch - 14px) / 2);
 }
 
 .markdown-editor :deep(.md-image) {

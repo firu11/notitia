@@ -109,11 +109,10 @@ export function decorations(state: EditorState): DecorationSet {
         }
       }
       if (name === 'TaskMarker') {
-        const widget = new Checkbox(text.toLowerCase() === '[x]', from)
         if (current) {
-          ranges.push(Decoration.widget({ widget, side: -1 }).range(from))
           syntax(from, to)
         } else {
+          const widget = new Checkbox(text.toLowerCase() === '[x]', from)
           ranges.push(Decoration.replace({ widget }).range(from, to))
         }
       }
