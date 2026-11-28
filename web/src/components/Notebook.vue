@@ -17,7 +17,7 @@ const reconnecting = ref(false)
 const header = useTemplateRef('header')
 
 function select(path: string) {
-  workspace.select(path)
+  workspace.open(path)
   sidebarOpen.value = false
 }
 

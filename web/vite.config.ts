@@ -26,9 +26,11 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  if (!files.includes(url.pathname)) return;
+  // page URLs such as /school all open the cached app shell
+  const path = files.includes(url.pathname) ? url.pathname : event.request.mode === 'navigate' ? '/' : '';
+  if (!path) return;
   event.respondWith(caches.open(cacheName).then(async cache =>
-    await cache.match(url.pathname) || fetch(event.request)
+    await cache.match(path) || fetch(event.request)
   ));
 });
 `,

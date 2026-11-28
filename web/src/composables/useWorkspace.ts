@@ -1,7 +1,7 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Login } from '../api/types'
 import { APIError, api } from '../lib/http'
-import { conflictCopy, type LocalPage } from '../lib/pages'
+import { conflictCopy, pageURL, urlPage, type LocalPage } from '../lib/pages'
 import { synchronize } from '../lib/sync'
 import { withVault, type Workspace } from '../lib/vault'
 
@@ -47,12 +47,32 @@ export function useWorkspace() {
     pages.value = next
     if (saving.value) return
     const page = find(selected.value)
-    if (!page) select(visible.value[0]?.path ?? '')
+    if (!page) {
+      const wanted = urlPage(location.pathname)
+      select(find(wanted) ? wanted : visible.value[0]?.path ?? '')
+    }
     else if (untouched || page.content === draft.value) {
       draft.value = page.content
       base = page.revision
     }
   }
+
+  // open selects a page and records it in the browser history
+  function open(path: string) {
+    if (path !== selected.value) history.pushState(null, '', pageURL(path))
+    select(path)
+  }
+
+  function navigate() {
+    const path = urlPage(location.pathname)
+    if (find(path)) select(path)
+    else if (selected.value) history.replaceState(null, '', pageURL(selected.value))
+  }
+
+  // keep the URL on the selected page; an empty notebook keeps the requested URL for after sync
+  watch(selected, path => {
+    if (path && location.pathname !== pageURL(path)) history.replaceState(null, '', pageURL(path))
+  })
 
   async function load() {
     await withVault(async vault => {
@@ -227,6 +247,7 @@ export function useWorkspace() {
 
   onMounted(async () => {
     window.addEventListener('online', sync)
+    window.addEventListener('popstate', navigate)
     window.addEventListener('beforeunload', guardUnload)
     channel.onmessage = ({ data }) => {
       if (data === 'forgotten') location.reload()
@@ -247,12 +268,13 @@ export function useWorkspace() {
     clearInterval(syncInterval)
     channel.close()
     window.removeEventListener('online', sync)
+    window.removeEventListener('popstate', navigate)
     window.removeEventListener('beforeunload', guardUnload)
   })
 
   return {
     screen, pages: visible, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn,
-    select, edit, create, move, remove, sync, login, forget,
+    open, edit, create, move, remove, sync, login, forget,
   }
 }
 

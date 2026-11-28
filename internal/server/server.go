@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -37,7 +38,16 @@ func New(c config.Config, st *store.Store, assets fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "not found")
 	})
-	mux.Handle("GET /", http.FileServerFS(assets))
+	files := http.FileServerFS(assets)
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		// page URLs such as /school are client routes for school.md
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		if info, err := fs.Stat(assets, name); name != "" && (err != nil || info.IsDir()) {
+			http.ServeFileFS(w, r, assets, "index.html")
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
 
 	csrf := http.NewCrossOriginProtection()
 	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

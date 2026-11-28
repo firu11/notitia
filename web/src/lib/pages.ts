@@ -25,3 +25,16 @@ export function toPath(input: string) {
   }
   return path
 }
+
+// pageURL maps school.md to /school
+export const pageURL = (path: string) => '/' + name(path).split('/').map(encodeURIComponent).join('/')
+
+// urlPage maps /school to school.md, or '' for the root URL
+export function urlPage(pathname: string) {
+  try {
+    const page = decodeURIComponent(pathname.slice(1))
+    return page && `${page}.md`
+  } catch {
+    return ''
+  }
+}

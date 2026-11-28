@@ -1,21 +1,46 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { Plus } from '@lucide/vue'
+import { computed, reactive, ref } from 'vue'
+import { ChevronRight, Plus } from '@lucide/vue'
 import { name, type LocalPage } from '../lib/pages'
 
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>()
 const emit = defineEmits<{ select: [path: string]; create: []; forget: [] }>()
 const search = ref('')
+const collapsed = reactive(new Set<string>())
 
-// pages grouped by directory, root first; pages arrive sorted by path
-const folders = computed(() => {
+interface Folder { folders: Map<string, Folder>; pages: LocalPage[] }
+type Row = { depth: number; label: string } & ({ folder: string } | { page: LocalPage })
+
+// rows flattens the directory tree, folders before pages; pages arrive sorted by path
+const rows = computed(() => {
   const query = search.value.toLowerCase()
-  const groups = Map.groupBy(
-    props.pages.filter(page => page.path.toLowerCase().includes(query)),
-    page => page.path.slice(0, Math.max(page.path.lastIndexOf('/'), 0)),
-  )
-  return [...groups].sort(([a], [b]) => a.localeCompare(b))
+  const root: Folder = { folders: new Map(), pages: [] }
+  for (const page of props.pages) {
+    if (!page.path.toLowerCase().includes(query)) continue
+    let folder = root
+    for (const part of page.path.split('/').slice(0, -1)) {
+      if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), pages: [] })
+      folder = folder.folders.get(part)!
+    }
+    folder.pages.push(page)
+  }
+  const rows: Row[] = []
+  const walk = (folder: Folder, prefix: string, depth: number) => {
+    for (const [label, child] of [...folder.folders].sort(([a], [b]) => a.localeCompare(b))) {
+      const path = prefix + label
+      rows.push({ depth, label, folder: path })
+      // searching shows every match, even inside collapsed folders
+      if (query || !collapsed.has(path)) walk(child, `${path}/`, depth + 1)
+    }
+    for (const page of folder.pages) rows.push({ depth, label: name(page.path.slice(prefix.length)), page })
+  }
+  walk(root, '', 0)
+  return rows
 })
+
+function toggle(folder: string) {
+  if (!collapsed.delete(folder)) collapsed.add(folder)
+}
 </script>
 
 <template>
@@ -25,22 +50,32 @@ const folders = computed(() => {
       <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create')"><Plus aria-hidden="true" /></button>
     </div>
     <nav class="page-list" aria-label="Notebook files">
-      <section v-for="[dir, entries] in folders" :key="dir">
-        <h2 v-if="dir" class="folder">{{ dir }}/</h2>
+      <template v-for="row in rows" :key="'folder' in row ? row.folder + '/' : row.page.path">
         <button
-          v-for="page in entries"
-          :key="page.path"
-          class="page quiet"
-          :aria-current="page.path === selected ? 'page' : undefined"
-          :disabled="busy"
-          :title="page.path"
-          @click="emit('select', page.path)"
+          v-if="'folder' in row"
+          class="row quiet"
+          :style="{ '--depth': row.depth }"
+          :aria-expanded="search ? true : !collapsed.has(row.folder)"
+          :title="row.folder"
+          @click="toggle(row.folder)"
         >
-          <span class="page-name">{{ name(page.path.split('/').pop()!) }}</span>
-          <span v-if="page.dirty" class="dirty" aria-label="Pending sync" />
+          <ChevronRight class="chevron" aria-hidden="true" />
+          <span class="label">{{ row.label }}</span>
         </button>
-      </section>
-      <p v-if="!folders.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
+        <button
+          v-else
+          class="row page quiet"
+          :style="{ '--depth': row.depth }"
+          :aria-current="row.page.path === selected ? 'page' : undefined"
+          :disabled="busy"
+          :title="row.page.path"
+          @click="emit('select', row.page.path)"
+        >
+          <span class="label">{{ row.label }}</span>
+          <span v-if="row.page.dirty" class="dirty" aria-label="Pending sync" />
+        </button>
+      </template>
+      <p v-if="!rows.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
     </nav>
     <footer>
       <button class="quiet" @click="emit('forget')">Sign out &amp; forget device</button>
@@ -53,7 +88,7 @@ const folders = computed(() => {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 220px;
+  width: 260px;
   padding: 12px 8px;
   background: var(--sidebar);
   font-size: 13px;
@@ -74,34 +109,39 @@ const folders = computed(() => {
   overflow-y: auto;
 }
 
-.page-list section {
-  margin-bottom: 10px;
-}
-
-.folder {
-  margin: 10px 8px 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-
-.page {
+.row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
   height: auto;
-  padding: 5px 8px;
+  padding: 4px 8px 4px calc(8px + var(--depth) * 14px);
   margin: 1px 0;
   text-align: left;
+}
+
+/* align page names with folder names at the same depth */
+.page {
+  padding-left: calc(26px + var(--depth) * 14px);
 }
 
 .page[aria-current="page"] {
   background: var(--control);
 }
 
-.page-name {
+.chevron {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform .1s;
+}
+
+[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+.label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
