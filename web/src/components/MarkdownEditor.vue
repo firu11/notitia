@@ -60,7 +60,7 @@ onBeforeUnmount(() => view?.destroy())
 <style scoped>
 .markdown-editor {
   max-width: 820px;
-  margin: 26px auto 80px;
+  margin: 12px auto 80px;
   padding: 0 28px 0 88px;
 }
 
@@ -99,6 +99,13 @@ onBeforeUnmount(() => view?.destroy())
     padding-block: .65em .35em;
     font-weight: 650;
     line-height: 1.4;
+  }
+
+  /* a leading heading sits right under the page header */
+  .md-heading:first-child {
+    padding-top: 0;
+
+    .md-heading-marker { top: 0; }
   }
 
   .md-h1 { font-size: 1.8em; }
