@@ -8,11 +8,9 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"notes/internal/api"
 	"notes/internal/config"
 	"notes/internal/store"
-	"notes/pkg/api"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
 func TestAuthenticationAndAPI(t *testing.T) {
@@ -21,11 +19,7 @@ func TestAuthenticationAndAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	hash, err := bcrypt.GenerateFromPassword([]byte("correct password"), bcrypt.MinCost)
-	if err != nil {
-		t.Fatal(err)
-	}
-	handler := New(config.Config{Username: "me", PasswordHash: string(hash), SecureCookie: true}, s, fstest.MapFS{"index.html": {Data: []byte("app")}})
+	handler := New(config.Config{Username: "me", Password: "correct password", SecureCookie: true}, s, fstest.MapFS{"index.html": {Data: []byte("app")}})
 	call := func(method, path string, body any, cookie *http.Cookie, origin string) *httptest.ResponseRecorder {
 		t.Helper()
 		data, err := json.Marshal(body)

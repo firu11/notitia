@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"notes/pkg/api"
+	"notes/internal/api"
 )
 
 func TestMarkdownLifecycle(t *testing.T) {

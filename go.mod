@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/kelseyhightower/envconfig v1.4.0
-	golang.org/x/crypto v0.59.0
+	github.com/lmittmann/tint v1.2.1
 )
 
 require (

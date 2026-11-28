@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"notes/internal/api"
 	"notes/internal/config"
 	"notes/internal/store"
-	"notes/pkg/api"
 )
 
 type Server struct {

@@ -68,11 +68,11 @@ Environment variables use `github.com/kelseyhightower/envconfig`.
 
 | Variable | Default |
 | --- | --- |
+| `NOTES_PRODUCTION` | `false`; JSON logs when `true` (set in the Docker image) |
 | `NOTES_ADDR` | `:8080` |
 | `NOTES_DATA_DIR` | `./data` |
 | `NOTES_USERNAME` | Required |
-| `NOTES_PASSWORD` | Required unless a bcrypt hash is supplied; 12–72 bytes |
-| `NOTES_PASSWORD_HASH` | Optional bcrypt hash; takes precedence over password |
+| `NOTES_PASSWORD` | Required; at least 12 characters |
 | `NOTES_SECURE_COOKIE` | `true`; disable only for local HTTP |
 
 ## Development
@@ -95,7 +95,7 @@ make test                          # type-check, build, Go race checks
 
 `cmd/notes` starts the server. `internal/config`, `internal/server`, and
 `internal/store` own configuration, HTTP/authentication, and confined filesystem
-access. `pkg/api` contains the shared wire types. `web/` contains the embedded UI.
+access. `internal/api` contains the shared wire types. `web/` contains the embedded UI.
 
 ## Deliberate limits
 

@@ -66,7 +66,7 @@ notes are ordinary Markdown files, not database records.
   boilerplate, speculative abstractions, dependencies, or configuration.
 - Do not spell out default settings. Override defaults only for a concrete
   requirement, security issue, or data-loss risk.
-- Use idiomatic Go with `cmd/`, `internal/`, and `pkg/`. Do not create packages
+- Use idiomatic Go with `cmd/` and `internal/`. Do not create packages
   or interfaces merely to fill a project template.
 - Use `envconfig` in `internal/config` and `tygo` for shared TypeScript types.
 - Prefer Go's standard HTTP library. If a framework becomes necessary, use Echo.
@@ -83,10 +83,11 @@ notes are ordinary Markdown files, not database records.
 
 ```text
 cmd/notes/           Startup and graceful shutdown
+internal/api/       Go wire types; source for tygo
 internal/config/    Environment configuration
+internal/logging/   Logger and HTTP access log
 internal/server/    HTTP API, authentication, embedded asset serving
 internal/store/     Confined Markdown filesystem and revision checks
-pkg/api/            Go wire types; source for tygo
 web/src/components/ Vue UI and CodeMirror host
 web/src/editor/     Markdown live-preview decorations
 web/src/composables/ Workspace state and actions

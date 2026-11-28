@@ -15,7 +15,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"notes/pkg/api"
+	"notes/internal/api"
 )
 
 // MaxSize is the largest page in bytes

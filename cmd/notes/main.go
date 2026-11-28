@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -10,46 +11,47 @@ import (
 	"time"
 
 	"notes/internal/config"
+	"notes/internal/logging"
 	"notes/internal/server"
 	"notes/internal/store"
 	"notes/web"
 )
 
-func run() error {
-	c, err := config.Load()
-	if err != nil {
-		return err
-	}
-	s, err := store.Open(c.DataDir)
-	if err != nil {
-		return err
-	}
-	defer s.Close()
-
-	srv := &http.Server{
-		Addr:              c.Addr,
-		Handler:           server.New(c, s, web.Assets()),
-		ReadHeaderTimeout: 5 * time.Second, // the default is unlimited
-	}
+func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	errc := make(chan error, 1)
-	go func() { errc <- srv.ListenAndServe() }()
-	slog.Info("listening", "addr", c.Addr, "data", c.DataDir)
 
-	select {
-	case err := <-errc:
-		return err
-	case <-ctx.Done():
+	cfg, err := config.Load()
+	if err != nil {
+		panic(err)
 	}
+	slog.SetDefault(logging.New(cfg.Production))
+
+	notes, err := store.Open(cfg.DataDir)
+	if err != nil {
+		panic(err)
+	}
+	defer notes.Close()
+
+	srv := &http.Server{
+		Addr:              cfg.Addr,
+		Handler:           logging.AccessLog(server.New(cfg, notes, web.Assets())),
+		ReadHeaderTimeout: 5 * time.Second, // limits slow-header attacks
+		IdleTimeout:       time.Minute,     // closes unused keep-alive connections
+	}
+	go func() {
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			panic(err)
+		}
+	}()
+	slog.Info("notes started", "addr", cfg.Addr, "data", cfg.DataDir)
+
+	<-ctx.Done()
+
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdown)
-}
-
-func main() {
-	if err := run(); err != nil {
-		slog.Error("notes", "error", err)
-		os.Exit(1)
+	if err := srv.Shutdown(shutdown); err != nil {
+		panic(err)
 	}
+	slog.Info("notes stopped")
 }

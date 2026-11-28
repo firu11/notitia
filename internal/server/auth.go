@@ -7,9 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"notes/pkg/api"
-
-	"golang.org/x/crypto/bcrypt"
+	"notes/internal/api"
 )
 
 const (
@@ -29,9 +27,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &login, 4096) {
 		return
 	}
-	err := bcrypt.CompareHashAndPassword([]byte(s.config.PasswordHash), []byte(login.Password))
-	got, want := sha256.Sum256([]byte(login.Username)), sha256.Sum256([]byte(s.config.Username))
-	if err != nil || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
+	// compare both so timing does not reveal which one is wrong
+	userOK := equal(login.Username, s.config.Username)
+	passwordOK := equal(login.Password, s.config.Password)
+	if !userOK || !passwordOK {
 		fail(w, http.StatusUnauthorized, "incorrect username or password")
 		return
 	}
@@ -101,4 +100,10 @@ func (s *Server) setCookie(w http.ResponseWriter, value string, maxAge int) {
 		Secure:   s.config.SecureCookie,
 		SameSite: http.SameSiteStrictMode,
 	})
+}
+
+// equal compares secrets in constant time
+func equal(a, b string) bool {
+	x, y := sha256.Sum256([]byte(a)), sha256.Sum256([]byte(b))
+	return subtle.ConstantTimeCompare(x[:], y[:]) == 1
 }
