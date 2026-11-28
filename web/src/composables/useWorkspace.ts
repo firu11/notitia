@@ -1,7 +1,7 @@
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { Login } from '../api/types'
 import { APIError, api } from '../lib/http'
-import { conflictCopy, pageURL, urlPage, type LocalPage } from '../lib/pages'
+import { INDEX, conflictCopy, pageURL, urlPage, type LocalPage } from '../lib/pages'
 import { synchronize } from '../lib/sync'
 import { withVault, type Workspace } from '../lib/vault'
 
@@ -33,12 +33,16 @@ export function useWorkspace() {
   const channel = new BroadcastChannel('notes-workspace')
 
   const find = (path: string) => pages.value.find(p => p.path === path && !p.deleted)
+  // missing pages fall back to the index at /
+  const existing = (path: string) => find(path) ? path : find(INDEX) ? INDEX : visible.value[0]?.path ?? ''
 
+  // select shows a page and keeps the URL on it; an empty notebook keeps the requested URL for after sync
   function select(path: string) {
     const page = find(path)
     selected.value = path
     draft.value = page?.content ?? ''
     base = page?.revision ?? ''
+    if (path && location.pathname !== pageURL(path)) history.replaceState(null, '', pageURL(path))
   }
 
   // adopt shows pages from the vault, replacing the draft only if it has no edits in flight
@@ -47,10 +51,7 @@ export function useWorkspace() {
     pages.value = next
     if (saving.value) return
     const page = find(selected.value)
-    if (!page) {
-      const wanted = urlPage(location.pathname)
-      select(find(wanted) ? wanted : visible.value[0]?.path ?? '')
-    }
+    if (!page) select(existing(urlPage(location.pathname)))
     else if (untouched || page.content === draft.value) {
       draft.value = page.content
       base = page.revision
@@ -63,16 +64,7 @@ export function useWorkspace() {
     select(path)
   }
 
-  function navigate() {
-    const path = urlPage(location.pathname)
-    if (find(path)) select(path)
-    else if (selected.value) history.replaceState(null, '', pageURL(selected.value))
-  }
-
-  // keep the URL on the selected page; an empty notebook keeps the requested URL for after sync
-  watch(selected, path => {
-    if (path && location.pathname !== pageURL(path)) history.replaceState(null, '', pageURL(path))
-  })
+  const navigate = () => select(existing(urlPage(location.pathname)))
 
   async function load() {
     await withVault(async vault => {
@@ -157,7 +149,7 @@ export function useWorkspace() {
       const page = state.pages.find(p => p.path === path)
       if (page) Object.assign(page, { deleted: true, dirty: true })
     })
-    if (removed) select(visible.value[0]?.path ?? '')
+    if (removed) select(existing(INDEX))
   }
 
   async function sync() {

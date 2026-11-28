@@ -90,7 +90,7 @@ func TestAuthenticationAndAPI(t *testing.T) {
 func TestPageURLsServeApp(t *testing.T) {
 	assets := fstest.MapFS{"index.html": {Data: []byte("app")}, "assets/app.js": {Data: []byte("js")}}
 	handler := New(config.Config{Password: "p"}, nil, assets)
-	for path, want := range map[string]string{"/school": "app", "/Projects/Idea%20one": "app", "/assets": "app", "/assets/app.js": "js"} {
+	for path, want := range map[string]string{"/school": "app", "/Projects/Idea%20one": "app", "/": "app", "/assets": "app", "/assets/app.js": "js"} {
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 200 || w.Body.String() != want {

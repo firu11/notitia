@@ -6,6 +6,9 @@ export interface LocalPage extends Page {
   deleted?: boolean
 }
 
+// INDEX is the default page, shown at /
+export const INDEX = 'index.md'
+
 // name returns the path without the .md extension
 export const name = (path: string) => path.slice(0, -3)
 
@@ -18,22 +21,21 @@ export const conflictCopy = (page: LocalPage): LocalPage => ({
 
 // toPath turns a user-typed name into a page path, mirroring the server rules
 export function toPath(input: string) {
-  const path = `${input.trim()}.md`
-  const parts = path.split('/')
-  if (path === '.md' || path.length > 512 || /[\\\0\r\n]/.test(path) || parts.some(p => !p || p.startsWith('.') || p.trim() !== p)) {
-    throw new Error('Use a relative path such as Projects/Idea, without hidden or parent directories.')
+  const page = input.trim()
+  if (page.length > 509 || /[.\\\0\r\n]/.test(page) || page.split('/').some(p => !p || p.trim() !== p)) {
+    throw new Error('Use a relative path such as Projects/Idea, without dots or empty folders.')
   }
-  return path
+  return `${page}.md`
 }
 
-// pageURL maps school.md to /school
-export const pageURL = (path: string) => '/' + name(path).split('/').map(encodeURIComponent).join('/')
+// pageURL maps school.md to /school and the index to /
+export const pageURL = (path: string) => path === INDEX ? '/' : '/' + name(path).split('/').map(encodeURIComponent).join('/')
 
-// urlPage maps /school to school.md, or '' for the root URL
+// urlPage maps /school to school.md and / to the index
 export function urlPage(pathname: string) {
   try {
     const page = decodeURIComponent(pathname.slice(1))
-    return page && `${page}.md`
+    return page ? `${page}.md` : INDEX
   } catch {
     return ''
   }

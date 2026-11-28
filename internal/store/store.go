@@ -21,9 +21,12 @@ import (
 // MaxSize is the largest page in bytes
 const MaxSize = 4 << 20
 
+// Index is the default page every notebook starts with
+const Index = "index.md"
+
 var (
 	ErrConflict = errors.New("page changed on the server; keep both versions")
-	ErrPath     = errors.New("use a relative .md path without hidden, empty, or parent directories")
+	ErrPath     = errors.New("use a relative .md path without dots or empty directories")
 	ErrTooLarge = errors.New("page exceeds the 4 MiB limit")
 )
 
@@ -42,7 +45,17 @@ func Open(dir string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{root: root}, nil
+	s := &Store{root: root}
+	entries, err := fs.ReadDir(root.FS(), ".")
+	if err == nil && len(entries) == 0 {
+		// only a brand-new notebook gets the index page
+		_, err = s.Write(api.Page{Path: Index, Content: "# Index\n"})
+	}
+	if err != nil {
+		root.Close()
+		return nil, err
+	}
+	return s, nil
 }
 
 // Close closes the store
@@ -166,8 +179,12 @@ func validPath(name string) bool {
 	if len(name) > 512 || !strings.HasSuffix(name, ".md") || !fs.ValidPath(name) || strings.ContainsAny(name, "\\\x00\r\n") {
 		return false
 	}
+	// dots are reserved for the .md extension, so page URLs never collide with assets
+	if strings.Contains(strings.TrimSuffix(name, ".md"), ".") {
+		return false
+	}
 	for part := range strings.SplitSeq(name, "/") {
-		if strings.HasPrefix(part, ".") || strings.TrimSpace(part) != part {
+		if strings.TrimSpace(part) != part {
 			return false
 		}
 	}
