@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/kelseyhightower/envconfig"
@@ -16,7 +17,7 @@ type Config struct {
 	SecureCookie bool   `split_words:"true" default:"true"`
 }
 
-// Load reads and validates NOTES_ environment variables
+// Load reads NOTES_ environment variables and hashes the password
 func Load() (Config, error) {
 	var c Config
 	if err := envconfig.Process("notes", &c); err != nil {
@@ -24,7 +25,7 @@ func Load() (Config, error) {
 	}
 	if c.PasswordHash == "" {
 		if len(c.Password) < 12 {
-			return c, fmt.Errorf("NOTES_PASSWORD must contain at least 12 characters, or set NOTES_PASSWORD_HASH")
+			return c, errors.New("NOTES_PASSWORD must contain at least 12 characters, or set NOTES_PASSWORD_HASH")
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(c.Password), bcrypt.DefaultCost)
 		if err != nil {
@@ -32,9 +33,9 @@ func Load() (Config, error) {
 		}
 		c.PasswordHash = string(hash)
 	}
+	c.Password = ""
 	if _, err := bcrypt.Cost([]byte(c.PasswordHash)); err != nil {
 		return c, fmt.Errorf("invalid NOTES_PASSWORD_HASH: %w", err)
 	}
-	c.Password = ""
 	return c, nil
 }

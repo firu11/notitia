@@ -1,16 +1,26 @@
+import type { Login, Page } from '../api/types'
+
 export class APIError extends Error {
-  constructor(public status: number, message: string) { super(message) }
+  constructor(readonly status: number, message: string) { super(message) }
 }
 
-export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/${path}`, {
-    signal: AbortSignal.timeout(10_000),
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init.headers },
+    signal: AbortSignal.timeout(10_000),
+    headers: { 'Content-Type': 'application/json' },
   })
   if (!response.ok) {
     const body = await response.json().catch(() => ({ message: `Request failed (${response.status})` }))
     throw new APIError(response.status, body.message)
   }
-  return response.json() as Promise<T>
+  return response.json()
+}
+
+export const api = {
+  login: (credentials: Login) => request('login', { method: 'POST', body: JSON.stringify(credentials) }),
+  logout: () => request('logout', { method: 'POST' }),
+  list: () => request<Page[]>('pages'),
+  save: ({ path, content, revision }: Page) => request<Page>('pages', { method: 'PUT', body: JSON.stringify({ path, content, revision }) }),
+  remove: ({ path, revision }: Page) => request(`pages?${new URLSearchParams({ path, revision })}`, { method: 'DELETE' }),
 }

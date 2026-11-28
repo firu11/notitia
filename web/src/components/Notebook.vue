@@ -1,158 +1,149 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
-import { Ellipsis, Menu, X } from '@lucide/vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
+import type { Login } from '../api/types'
 import { useWorkspace } from '../composables/useWorkspace'
+import { toPath } from '../lib/pages'
+import Banner from './Banner.vue'
 import LoginForm from './LoginForm.vue'
 import MarkdownEditor from './MarkdownEditor.vue'
+import PageHeader from './PageHeader.vue'
 import PageSidebar from './PageSidebar.vue'
+import SignInDialog from './SignInDialog.vue'
 
-const w = useWorkspace()
-const { pages, ready, loading, loginPending, needsLogin, error, notice, status, selected, draft, pending, saving } = w
-const reconnect = ref(false)
-const loginDialog = ref<HTMLDialogElement>()
+const workspace = useWorkspace()
+const { screen, pages, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn } = workspace
 const sidebarOpen = ref(false)
-const filename = ref('')
-const filenameInput = ref<HTMLInputElement>()
-watch(selected, path => { filename.value = path.slice(0, -3) }, { immediate: true })
-watch(reconnect, async open => {
-  await nextTick()
-  if (open) loginDialog.value?.showModal()
-  else loginDialog.value?.close()
-})
-async function action(fn: () => Promise<void>) {
-  try { await fn() } catch (e) { error.value = e instanceof Error ? e.message : 'Action failed.' }
+const reconnecting = ref(false)
+const header = useTemplateRef('header')
+
+function select(path: string) {
+  workspace.select(path)
+  sidebarOpen.value = false
 }
-function select(path: string) { w.select(path); sidebarOpen.value = false }
+
 async function create() {
-  if (!await w.create()) return
+  if (!await workspace.create()) return
   sidebarOpen.value = false
   await nextTick()
-  filenameInput.value?.focus()
-  filenameInput.value?.select()
+  header.value?.focusName()
 }
-async function rename() {
-  await action(() => w.move(`${filename.value}.md`))
-  filename.value = selected.value.slice(0, -3)
+
+async function rename(name: string) {
+  try {
+    await workspace.move(toPath(name))
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Rename failed.'
+  }
 }
-function finishRename(event: KeyboardEvent) {
-  if (event.key === 'Escape') filename.value = selected.value.slice(0, -3)
-  const input = event.target as HTMLInputElement
-  input.blur()
+
+function remove() {
+  if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) workspace.remove()
 }
-async function remove() {
-  if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) await w.remove()
-}
+
 function download() {
-  const url = URL.createObjectURL(new Blob([draft.value], { type: 'text/markdown;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = selected.value.split('/').at(-1) ?? 'note.md'
-  a.click()
-  URL.revokeObjectURL(url)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([draft.value], { type: 'text/markdown;charset=utf-8' }))
+  link.download = selected.value.split('/').pop()!
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+async function reconnect(credentials: Login) {
+  if (await workspace.login(credentials)) reconnecting.value = false
 }
 </script>
 
 <template>
-  <div v-if="loading" class="loading-screen">Opening notebook…</div>
-  <main v-else-if="!ready" class="login-screen">
-    <div v-if="error" class="message error" role="alert">{{ error }}</div>
-    <LoginForm :busy="loginPending" @login="w.login" />
+  <div v-if="screen === 'loading'" class="centered">Opening notebook…</div>
+
+  <main v-else-if="screen === 'login'" class="centered">
+    <Banner v-if="error" error class="login-error">{{ error }}</Banner>
+    <LoginForm :busy="signingIn" @login="workspace.login" />
   </main>
+
   <div v-else class="notebook">
-    <PageSidebar :pages="pages" :selected="selected" :saving="saving" :open="sidebarOpen" @select="select" @create="create" @forget="action(w.forget)" />
-    <button v-if="sidebarOpen" class="sidebar-scrim" aria-label="Close pages" @click="sidebarOpen = false" />
-    <main class="writing-pane">
-      <header class="toolbar">
-        <button class="icon-button quiet mobile-menu" aria-label="Toggle pages" @click="sidebarOpen = !sidebarOpen"><Menu aria-hidden="true" /></button>
-        <input v-if="selected" ref="filenameInput" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter="finishRename" @keydown.esc="finishRename" />
-        <details v-if="selected" class="page-actions">
-          <summary class="icon-button quiet" aria-label="Page actions" title="Page actions"><Ellipsis aria-hidden="true" /></summary>
-          <div class="page-menu">
-            <button class="quiet" @click="download">Download</button>
-            <button class="quiet delete-action" :disabled="saving > 0" @click="action(remove)">Delete</button>
-          </div>
-        </details>
-      </header>
-      <div v-if="error" class="message error" role="alert">{{ error }} <button class="icon-button quiet" aria-label="Dismiss error" @click="error = ''"><X aria-hidden="true" /></button></div>
-      <div v-if="notice" class="message" role="status">{{ notice }} <button class="icon-button quiet" aria-label="Dismiss notification" @click="notice = ''"><X aria-hidden="true" /></button></div>
-      <div v-if="needsLogin" class="message">Sign in to sync. Your local notes are still available. <button @click="reconnect = true">Sign in</button></div>
-      <div class="editor-scroll">
-        <MarkdownEditor v-if="selected" :key="selected" :content="draft" @change="w.edit" />
-        <section v-else class="empty-notebook">
+    <PageSidebar
+      :pages="pages"
+      :selected="selected"
+      :busy="saving > 0"
+      :open="sidebarOpen"
+      @select="select"
+      @create="create"
+      @forget="workspace.forget"
+    />
+    <button v-if="sidebarOpen" class="scrim" aria-label="Close pages" @click="sidebarOpen = false" />
+
+    <main class="pane">
+      <PageHeader
+        ref="header"
+        :path="selected"
+        :busy="saving > 0"
+        @rename="rename"
+        @download="download"
+        @remove="remove"
+        @toggle-sidebar="sidebarOpen = !sidebarOpen"
+      />
+      <Banner v-if="error" error dismissible @dismiss="error = ''">{{ error }}</Banner>
+      <Banner v-if="notice" dismissible @dismiss="notice = ''">{{ notice }}</Banner>
+      <Banner v-if="needsLogin">
+        Sign in to sync. Your local notes are still available.
+        <button @click="reconnecting = true">Sign in</button>
+      </Banner>
+
+      <div class="scroll">
+        <MarkdownEditor v-if="selected" :key="selected" :content="draft" @change="workspace.edit" />
+        <section v-else class="empty">
           <p>No page selected.</p>
           <button @click="create">Create your first page</button>
         </section>
       </div>
+
       <footer class="statusbar">
         <span role="status">{{ saving ? 'Saving on this device…' : status }}</span>
-        <button class="quiet" @click="w.sync">Sync now{{ pending ? ` (${pending})` : '' }}</button>
+        <button class="quiet" @click="workspace.sync">Sync now{{ pending ? ` (${pending})` : '' }}</button>
       </footer>
     </main>
-    <dialog ref="loginDialog" class="reconnect-dialog" aria-label="Sign in to sync" @close="reconnect = false" @cancel="reconnect = false">
-      <div v-if="error" class="message error" role="alert">{{ error }}</div>
-      <LoginForm reconnect :busy="loginPending" @login="async credentials => { await w.login(credentials); if (!needsLogin) reconnect = false }" @cancel="reconnect = false" />
-    </dialog>
+
+    <SignInDialog v-model:open="reconnecting" :busy="signingIn" :error="error" @login="reconnect" />
   </div>
 </template>
 
 <style scoped>
+.centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.login-error {
+  max-width: 380px;
+  margin-bottom: 16px;
+}
+
 .notebook {
   display: flex;
   height: 100dvh;
 }
 
-.writing-pane {
+.pane {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 820px;
-  min-height: 58px;
-  margin: 0 auto;
-  padding: 12px 28px 12px 88px;
-}
-
-.filename {
-  flex: 1;
-  padding-inline: 0;
-  font-family: var(--mono);
-  font-size: 15px;
-}
-
-.page-actions {
-  position: relative;
-}
-
-.page-menu {
-  display: grid;
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 5;
-  min-width: 110px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  background: var(--sidebar);
-}
-
-.page-menu button {
-  text-align: left;
-}
-
-.delete-action {
-  color: var(--syntax);
-}
-
-.editor-scroll {
+.scroll {
   flex: 1;
   overflow: auto;
+}
+
+.empty {
+  max-width: 820px;
+  margin: 12vh auto 0;
+  padding: 0 28px 0 88px;
 }
 
 .statusbar {
@@ -165,58 +156,13 @@ function download() {
   font-size: 11px;
 }
 
-.message {
-  padding: 10px 18px;
-  background: #2a3039;
-  color: var(--accent);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.message.error {
-  background: #39282b;
-  color: #edb1b1;
-}
-
-.empty-notebook {
-  max-width: 820px;
-  margin: 12vh auto 0;
-  padding: 0 28px 0 88px;
-}
-
-.login-screen, .loading-screen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 100dvh;
-  padding: 24px;
-}
-
-.login-screen .message {
-  max-width: 380px;
-  margin-bottom: 16px;
-}
-
-.reconnect-dialog {
-  width: min(380px, calc(100vw - 32px));
-  padding: 0;
-  border: 1px solid var(--line);
-  background: var(--background);
-  color: var(--ink);
-}
-
-.reconnect-dialog::backdrop {
-  background: #0008;
-}
-
-.mobile-menu {
+.scrim {
   display: none;
 }
 
 @media (max-width: 760px) {
-  .sidebar-scrim {
+  .scrim {
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 11;
@@ -227,19 +173,11 @@ function download() {
     background: #0008;
   }
 
-  .sidebar-scrim:active {
+  .scrim:active {
     transform: none;
   }
 
-  .mobile-menu {
-    display: inline-grid;
-  }
-
-  .toolbar {
-    padding: 10px 16px;
-  }
-
-  .empty-notebook {
+  .empty {
     padding: 0 24px;
   }
 }

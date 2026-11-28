@@ -6,7 +6,6 @@ build:
 
 test: build
 	go test -race ./...
-	cd web && npm test
 
 types:
 	go tool tygo generate

@@ -2,10 +2,11 @@
 import { ref } from 'vue'
 import type { Login } from '../api/types'
 
-defineProps<{ reconnect?: boolean; busy: boolean }>()
+defineProps<{ busy: boolean; reconnect?: boolean }>()
 const emit = defineEmits<{ login: [credentials: Login]; cancel: [] }>()
 const username = ref('')
 const password = ref('')
+
 function submit() {
   emit('login', { username: username.value, password: password.value })
   password.value = ''
@@ -19,7 +20,7 @@ function submit() {
     <form @submit.prevent="submit">
       <label>Username<input v-model="username" name="username" autocomplete="username" required autofocus /></label>
       <label>Password<input v-model="password" name="password" type="password" autocomplete="current-password" required /></label>
-      <button :disabled="busy" type="submit">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
+      <button :disabled="busy">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
       <button v-if="reconnect" type="button" @click="emit('cancel')">Keep working offline</button>
     </form>
     <small>This device remembers your encrypted offline notebook. Only sign in on a device you trust.</small>

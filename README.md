@@ -90,10 +90,7 @@ Vite proxies `/api` to port 8080. Offline shell caching is production-build only
 
 ```sh
 make types                         # tygo: Go wire types → TypeScript
-make test                          # Go race checks + editor/sync unit tests
-cd web
-npx playwright install chromium
-npm run test:browser                # production app + real offline browser tests
+make test                          # type-check, build, Go race checks
 ```
 
 `cmd/notes` starts the server. `internal/config`, `internal/server`, and

@@ -7,12 +7,6 @@ type Page struct {
 	Revision string `json:"revision"`
 }
 
-type WritePage struct {
-	Path     string `json:"path"`
-	Content  string `json:"content"`
-	Revision string `json:"revision"`
-}
-
 type Login struct {
 	Username string `json:"username"`
 	Password string `json:"password"`

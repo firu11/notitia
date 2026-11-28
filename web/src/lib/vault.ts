@@ -1,39 +1,39 @@
 import { openDB } from 'idb'
-import type { Page } from '../api/types'
+import type { LocalPage } from './pages'
 
-export interface LocalPage extends Page {
-  dirty?: boolean
-  deleted?: boolean
-}
 export interface Workspace {
   pages: LocalPage[]
 }
-interface Envelope { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer }
 
-const database = () => openDB('notes-encrypted-v1', 1, {
-  upgrade(db) { db.createObjectStore('vault') },
-})
+export interface Vault {
+  read(): Promise<Workspace | null>
+  write(state: Workspace): Promise<void>
+  clear(): Promise<void>
+}
 
-// ponytail: encrypt one snapshot; use per-page records if a large workspace makes this slow
-export async function withVault<T>(operation: (vault: {
-  read: () => Promise<Workspace | null>
-  write: (state: Workspace) => Promise<void>
-  clear: () => Promise<void>
-}) => Promise<T>): Promise<T> {
+interface Envelope {
+  iv: Uint8Array<ArrayBuffer>
+  data: ArrayBuffer
+}
+
+const additionalData = new TextEncoder().encode('notes-v1')
+
+// withVault runs operation with exclusive access to the encrypted IndexedDB snapshot
+export async function withVault<T>(operation: (vault: Vault) => Promise<T>): Promise<T> {
   if (!globalThis.crypto?.subtle || !navigator.locks) {
     throw new Error('Offline storage requires HTTPS (or localhost) and a browser with Web Locks support.')
   }
   return navigator.locks.request('notes-vault', async () => {
-    const db = await database()
+    const db = await openDB('notes-encrypted-v1', 1, { upgrade: db => { db.createObjectStore('vault') } })
     try {
-      let key = await db.get('vault', 'key') as CryptoKey | undefined
+      let key: CryptoKey | undefined = await db.get('vault', 'key')
       return await operation({
         async read() {
-          const envelope = await db.get('vault', 'workspace') as Envelope | undefined
+          const envelope: Envelope | undefined = await db.get('vault', 'workspace')
           if (!envelope) return null
           if (!key) throw new Error('The offline encryption key is missing. Do not clear browser data if you have unsynced notes.')
-          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: envelope.iv, additionalData: new TextEncoder().encode('notes-v1') }, key, envelope.data)
-          return JSON.parse(new TextDecoder().decode(plain)) as Workspace
+          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: envelope.iv, additionalData }, key, envelope.data)
+          return JSON.parse(new TextDecoder().decode(plain))
         },
         async write(state) {
           if (!key) {
@@ -41,11 +41,15 @@ export async function withVault<T>(operation: (vault: {
             await db.put('vault', key, 'key')
           }
           const iv = crypto.getRandomValues(new Uint8Array(12))
-          const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('notes-v1') }, key, new TextEncoder().encode(JSON.stringify(state)))
-          await db.put('vault', { iv, data }, 'workspace')
+          const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, new TextEncoder().encode(JSON.stringify(state)))
+          await db.put('vault', { iv, data } satisfies Envelope, 'workspace')
         },
-        async clear() { await db.clear('vault') },
+        async clear() {
+          await db.clear('vault')
+        },
       })
-    } finally { db.close() }
+    } finally {
+      db.close()
+    }
   })
 }

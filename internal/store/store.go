@@ -18,6 +18,7 @@ import (
 	"notes/pkg/api"
 )
 
+// MaxSize is the largest page in bytes
 const MaxSize = 4 << 20
 
 var (
@@ -26,12 +27,13 @@ var (
 	ErrTooLarge = errors.New("page exceeds the 4 MiB limit")
 )
 
+// Store keeps Markdown pages inside one directory
 type Store struct {
 	root *os.Root
 	mu   sync.Mutex
 }
 
-// Open opens a confined filesystem rooted at dir
+// Open opens a store confined to dir
 func Open(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
@@ -43,51 +45,10 @@ func Open(dir string) (*Store, error) {
 	return &Store{root: root}, nil
 }
 
-// Close closes the filesystem root
+// Close closes the store
 func (s *Store) Close() error { return s.root.Close() }
 
-func valid(name string) bool {
-	if !fs.ValidPath(name) || !strings.HasSuffix(name, ".md") || len(name) > 512 || strings.ContainsAny(name, "\\\x00\r\n") {
-		return false
-	}
-	for _, part := range strings.Split(name, "/") {
-		if strings.HasPrefix(part, ".") || strings.TrimSpace(part) != part {
-			return false
-		}
-	}
-	return true
-}
-
-func (s *Store) read(name string) (api.Page, error) {
-	p := api.Page{Path: name}
-	f, err := s.root.Open(name)
-	if err != nil {
-		return p, err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return p, err
-	}
-	if !info.Mode().IsRegular() {
-		return p, ErrPath
-	}
-	data, err := io.ReadAll(io.LimitReader(f, MaxSize+1))
-	if err != nil {
-		return p, err
-	}
-	if len(data) > MaxSize {
-		return p, ErrTooLarge
-	}
-	if !utf8.Valid(data) {
-		return p, fmt.Errorf("%s is not UTF-8", name)
-	}
-	sum := sha256.Sum256(data)
-	p.Content, p.Revision = string(data), hex.EncodeToString(sum[:])
-	return p, nil
-}
-
-// List returns markdown pages, skipping symlinks and hidden directories
+// List returns all pages sorted by path, skipping symlinks and hidden entries
 func (s *Store) List() ([]api.Page, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -96,13 +57,10 @@ func (s *Store) List() ([]api.Page, error) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() {
-			if name != "." && strings.HasPrefix(d.Name(), ".") {
-				return fs.SkipDir
-			}
-			return nil
+		if d.IsDir() && name != "." && strings.HasPrefix(d.Name(), ".") {
+			return fs.SkipDir
 		}
-		if !d.Type().IsRegular() || !valid(name) {
+		if !d.Type().IsRegular() || !validPath(name) {
 			return nil
 		}
 		p, err := s.read(name)
@@ -116,9 +74,9 @@ func (s *Store) List() ([]api.Page, error) {
 	return pages, err
 }
 
-// Write atomically saves a page if its revision still matches
-func (s *Store) Write(p api.WritePage) (api.Page, error) {
-	if !valid(p.Path) {
+// Write atomically saves a page if its revision still matches the disk
+func (s *Store) Write(p api.Page) (api.Page, error) {
+	if !validPath(p.Path) {
 		return api.Page{}, ErrPath
 	}
 	if len(p.Content) > MaxSize {
@@ -133,6 +91,7 @@ func (s *Store) Write(p api.WritePage) (api.Page, error) {
 	if old.Revision != p.Revision {
 		return api.Page{}, ErrConflict
 	}
+
 	dir := path.Dir(p.Path)
 	if err := s.root.MkdirAll(dir, 0700); err != nil {
 		return api.Page{}, err
@@ -159,9 +118,9 @@ func (s *Store) Write(p api.WritePage) (api.Page, error) {
 	return s.read(p.Path)
 }
 
-// Delete removes a page only when its revision matches
+// Delete removes a page if its revision still matches the disk
 func (s *Store) Delete(name, revision string) error {
-	if !valid(name) {
+	if !validPath(name) {
 		return ErrPath
 	}
 	s.mu.Lock()
@@ -174,4 +133,43 @@ func (s *Store) Delete(name, revision string) error {
 		return ErrConflict
 	}
 	return s.root.Remove(name)
+}
+
+func (s *Store) read(name string) (api.Page, error) {
+	f, err := s.root.Open(name)
+	if err != nil {
+		return api.Page{}, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return api.Page{}, err
+	}
+	if !info.Mode().IsRegular() {
+		return api.Page{}, ErrPath
+	}
+	data, err := io.ReadAll(io.LimitReader(f, MaxSize+1))
+	if err != nil {
+		return api.Page{}, err
+	}
+	if len(data) > MaxSize {
+		return api.Page{}, ErrTooLarge
+	}
+	if !utf8.Valid(data) {
+		return api.Page{}, fmt.Errorf("%s is not UTF-8", name)
+	}
+	sum := sha256.Sum256(data)
+	return api.Page{Path: name, Content: string(data), Revision: hex.EncodeToString(sum[:])}, nil
+}
+
+func validPath(name string) bool {
+	if len(name) > 512 || !strings.HasSuffix(name, ".md") || !fs.ValidPath(name) || strings.ContainsAny(name, "\\\x00\r\n") {
+		return false
+	}
+	for part := range strings.SplitSeq(name, "/") {
+		if strings.HasPrefix(part, ".") || strings.TrimSpace(part) != part {
+			return false
+		}
+	}
+	return true
 }

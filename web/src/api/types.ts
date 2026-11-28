@@ -11,11 +11,6 @@ export interface Page {
   content: string;
   revision: string;
 }
-export interface WritePage {
-  path: string;
-  content: string;
-  revision: string;
-}
 export interface Login {
   username: string;
   password: string;

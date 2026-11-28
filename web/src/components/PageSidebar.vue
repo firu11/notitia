@@ -1,42 +1,50 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Plus } from '@lucide/vue'
-import type { LocalPage } from '../lib/vault'
+import { name, type LocalPage } from '../lib/pages'
 
-const props = defineProps<{ pages: LocalPage[]; selected: string; saving: number; open: boolean }>()
+const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>()
 const emit = defineEmits<{ select: [path: string]; create: []; forget: [] }>()
 const search = ref('')
-const groups = computed(() => {
-  const result = new Map<string, LocalPage[]>()
-  for (const page of props.pages) {
-    if (!page.path.toLowerCase().includes(search.value.toLowerCase())) continue
-    const dir = page.path.includes('/') ? page.path.slice(0, page.path.lastIndexOf('/')) : ''
-    if (!result.has(dir)) result.set(dir, [])
-    result.get(dir)!.push(page)
-  }
-  return [...result.entries()].sort(([a], [b]) => a.localeCompare(b))
+
+// pages grouped by directory, root first; pages arrive sorted by path
+const folders = computed(() => {
+  const query = search.value.toLowerCase()
+  const groups = Map.groupBy(
+    props.pages.filter(page => page.path.toLowerCase().includes(query)),
+    page => page.path.slice(0, Math.max(page.path.lastIndexOf('/'), 0)),
+  )
+  return [...groups].sort(([a], [b]) => a.localeCompare(b))
 })
 </script>
 
 <template>
   <aside class="sidebar" :class="{ open }" aria-label="Pages">
-    <div class="sidebar-tools">
+    <div class="tools">
       <input v-model="search" type="search" aria-label="Find a page" placeholder="Find a page…" />
-      <button class="icon-button" aria-label="New page" title="New page" :disabled="saving > 0" @click="emit('create')"><Plus aria-hidden="true" /></button>
+      <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create')"><Plus aria-hidden="true" /></button>
     </div>
     <nav class="page-list" aria-label="Notebook files">
-      <section v-for="[dir, entries] in groups" :key="dir">
-        <h2 v-if="dir" class="folder-label">{{ dir }}/</h2>
-        <button v-for="page in entries" :key="page.path" class="page-item quiet" :aria-current="selected === page.path ? 'page' : undefined" :disabled="saving > 0" :title="page.path" @click="emit('select', page.path)">
-          <span class="page-name">{{ page.path.split('/').at(-1)?.slice(0, -3) }}</span>
-          <span v-if="page.dirty" class="dirty-dot" aria-label="Pending sync" />
+      <section v-for="[dir, entries] in folders" :key="dir">
+        <h2 v-if="dir" class="folder">{{ dir }}/</h2>
+        <button
+          v-for="page in entries"
+          :key="page.path"
+          class="page quiet"
+          :aria-current="page.path === selected ? 'page' : undefined"
+          :disabled="busy"
+          :title="page.path"
+          @click="emit('select', page.path)"
+        >
+          <span class="page-name">{{ name(page.path.split('/').pop()!) }}</span>
+          <span v-if="page.dirty" class="dirty" aria-label="Pending sync" />
         </button>
       </section>
-      <p v-if="!groups.length" class="empty-sidebar">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
+      <p v-if="!folders.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
     </nav>
-    <div class="sidebar-footer">
+    <footer>
       <button class="quiet" @click="emit('forget')">Sign out &amp; forget device</button>
-    </div>
+    </footer>
   </aside>
 </template>
 
@@ -51,13 +59,13 @@ const groups = computed(() => {
   font-size: 13px;
 }
 
-.sidebar-tools {
+.tools {
   display: flex;
   gap: 4px;
   margin-bottom: 14px;
 }
 
-.sidebar-tools input {
+.tools input {
   padding-inline: 8px;
 }
 
@@ -70,7 +78,7 @@ const groups = computed(() => {
   margin-bottom: 10px;
 }
 
-.folder-label {
+.folder {
   margin: 10px 8px 4px;
   color: var(--muted);
   font-size: 12px;
@@ -78,7 +86,7 @@ const groups = computed(() => {
   overflow-wrap: anywhere;
 }
 
-.page-item {
+.page {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -89,7 +97,7 @@ const groups = computed(() => {
   text-align: left;
 }
 
-.page-item[aria-current="page"] {
+.page[aria-current="page"] {
   background: var(--control);
 }
 
@@ -99,7 +107,7 @@ const groups = computed(() => {
   white-space: nowrap;
 }
 
-.dirty-dot {
+.dirty {
   flex-shrink: 0;
   width: 4px;
   height: 4px;
@@ -108,13 +116,13 @@ const groups = computed(() => {
   background: #c3ab7e;
 }
 
-.sidebar-footer {
+footer {
   padding-top: 12px;
   color: var(--muted);
   font-size: 11px;
 }
 
-.empty-sidebar {
+.empty {
   padding: 8px;
   font-size: 12px;
 }

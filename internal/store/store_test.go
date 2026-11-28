@@ -16,14 +16,14 @@ func TestMarkdownLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	p, err := s.Write(api.WritePage{Path: "Projects/hello.md", Content: "# Hello\n"})
+	p, err := s.Write(api.Page{Path: "Projects/hello.md", Content: "# Hello\n"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if p.Revision == "" {
 		t.Fatal("missing revision")
 	}
-	if _, err := s.Write(api.WritePage{Path: p.Path, Content: "overwrite"}); !errors.Is(err, ErrConflict) {
+	if _, err := s.Write(api.Page{Path: p.Path, Content: "overwrite"}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale write: %v", err)
 	}
 	pages, err := s.List()
@@ -50,7 +50,7 @@ func TestPathConfinement(t *testing.T) {
 	}
 	defer s.Close()
 	for _, name := range []string{"../bad.md", "/tmp/bad.md", ".hidden.md", "a/../b.md", "a//b.md", "a\\b.md", "no.txt", "a/.hidden/b.md"} {
-		if _, err := s.Write(api.WritePage{Path: name}); !errors.Is(err, ErrPath) {
+		if _, err := s.Write(api.Page{Path: name}); !errors.Is(err, ErrPath) {
 			t.Errorf("%q: %v", name, err)
 		}
 	}
@@ -58,7 +58,7 @@ func TestPathConfinement(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "escape")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Write(api.WritePage{Path: "escape/no.md", Content: "bad"}); err == nil {
+	if _, err := s.Write(api.Page{Path: "escape/no.md", Content: "bad"}); err == nil {
 		t.Fatal("symlink escaped root")
 	}
 	if _, err := os.Stat(filepath.Join(outside, "no.md")); !errors.Is(err, os.ErrNotExist) {
@@ -76,7 +76,7 @@ func TestConcurrentWrites(t *testing.T) {
 	success := make(chan bool, 2)
 	for range 2 {
 		wg.Go(func() {
-			_, err := s.Write(api.WritePage{Path: "race.md", Content: "new"})
+			_, err := s.Write(api.Page{Path: "race.md", Content: "new"})
 			success <- err == nil
 		})
 	}
@@ -93,14 +93,14 @@ func TestExternalChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	p, err := s.Write(api.WritePage{Path: "hello.md", Content: "original"})
+	p, err := s.Write(api.Page{Path: "hello.md", Content: "original"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, p.Path), []byte("external edit"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Write(api.WritePage{Path: p.Path, Content: "browser edit", Revision: p.Revision}); !errors.Is(err, ErrConflict) {
+	if _, err := s.Write(api.Page{Path: p.Path, Content: "browser edit", Revision: p.Revision}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("external change was not detected: %v", err)
 	}
 }

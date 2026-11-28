@@ -1,60 +1,66 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { Login } from '../api/types'
-import { APIError, request } from '../lib/http'
+import { APIError, api } from '../lib/http'
+import { conflictCopy, type LocalPage } from '../lib/pages'
 import { synchronize } from '../lib/sync'
-import { withVault, type LocalPage, type Workspace } from '../lib/vault'
+import { withVault, type Workspace } from '../lib/vault'
 
+const SAVED = 'Saved on this device'
+const OFFLINE = 'Offline · saved on this device'
+
+// useWorkspace keeps pages in the encrypted vault and syncs them to the server
 export function useWorkspace() {
+  const screen = ref<'loading' | 'login' | 'notebook'>('loading')
   const pages = ref<LocalPage[]>([])
-  const ready = ref(false)
-  const loading = ref(true)
-  const loginPending = ref(false)
-  const needsLogin = ref(false)
-  const error = ref('')
-  const notice = ref('')
-  const status = ref('Saved on this device')
   const selected = ref('')
   const draft = ref('')
-  const baseRevision = ref('')
   const saving = ref(0)
+  const status = ref(SAVED)
+  const error = ref('')
+  const notice = ref('')
+  const needsLogin = ref(false)
+  const signingIn = ref(false)
+
   const visible = computed(() => pages.value.filter(p => !p.deleted).sort((a, b) => a.path.localeCompare(b.path)))
   const pending = computed(() => pages.value.filter(p => p.dirty).length)
+
+  // the server revision the draft is based on
+  let base = ''
+  let unsaved = false
   let syncing = false
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let interval: ReturnType<typeof setInterval> | undefined
+  let syncTimer: ReturnType<typeof setTimeout> | undefined
+  let syncInterval: ReturnType<typeof setInterval> | undefined
   const channel = new BroadcastChannel('notes-workspace')
 
-  function adopt(state: Workspace) {
-    pages.value = state.pages
-    const current = state.pages.find(p => p.path === selected.value && !p.deleted)
-    if (!current && saving.value === 0) {
-      select(state.pages.find(p => !p.deleted)?.path ?? '')
-    } else if (current && saving.value === 0 && current.content === draft.value) {
-      baseRevision.value = current.revision
+  const find = (path: string) => pages.value.find(p => p.path === path && !p.deleted)
+
+  function select(path: string) {
+    const page = find(path)
+    selected.value = path
+    draft.value = page?.content ?? ''
+    base = page?.revision ?? ''
+  }
+
+  // adopt shows pages from the vault, replacing the draft only if it has no edits in flight
+  function adopt(next: LocalPage[]) {
+    const untouched = find(selected.value)?.content === draft.value
+    pages.value = next
+    if (saving.value) return
+    const page = find(selected.value)
+    if (!page) select(visible.value[0]?.path ?? '')
+    else if (untouched || page.content === draft.value) {
+      draft.value = page.content
+      base = page.revision
     }
   }
 
-  async function refresh() {
+  async function load() {
     await withVault(async vault => {
       const state = await vault.read()
       if (!state) return
-      const old = pages.value.find(p => p.path === selected.value)
-      const next = state.pages.find(p => p.path === selected.value)
-      const pristine = saving.value === 0 && old?.content === draft.value
-      adopt(state)
-      if (pristine && next && !next.deleted) {
-        draft.value = next.content
-        baseRevision.value = next.revision
-      }
-      ready.value = true
+      adopt(state.pages)
+      screen.value = 'notebook'
     })
-  }
-
-  function select(path: string) {
-    const page = pages.value.find(p => p.path === path)
-    selected.value = path
-    draft.value = page?.content ?? ''
-    baseRevision.value = page?.revision ?? ''
   }
 
   async function mutate(change: (state: Workspace) => void) {
@@ -66,33 +72,38 @@ export function useWorkspace() {
         await vault.write(state)
         pages.value = state.pages
       })
-      channel.postMessage('changed')
-      status.value = 'Saved on this device'
-      clearTimeout(timer)
-      timer = setTimeout(() => { void sync() }, 700)
-      return true
     } catch (e) {
+      unsaved = true
       error.value = `Not saved: ${message(e)}. Keep this tab open and copy your text somewhere safe.`
       return false
-    } finally { saving.value-- }
+    } finally {
+      saving.value--
+    }
+    unsaved = false
+    status.value = SAVED
+    channel.postMessage('changed')
+    clearTimeout(syncTimer)
+    syncTimer = setTimeout(sync, 700)
+    return true
   }
 
   async function edit(content: string) {
-    const previous = draft.value
-    draft.value = content
     const path = selected.value
-    const revision = baseRevision.value
+    const previous = draft.value
+    const revision = base
+    draft.value = content
     await mutate(state => {
       const page = state.pages.find(p => p.path === path)
-      if (page?.dirty && !page.deleted && page.content !== previous && page.content !== content) {
-        state.pages.push({
-          path: `${path.slice(0, -3)} (conflict ${crypto.randomUUID()}).md`,
-          content: page.content, revision: '', dirty: true,
-        })
+      if (!page) {
+        state.pages.push({ path, content, revision, dirty: true })
+        return
+      }
+      if (page.dirty && !page.deleted && page.content !== previous && page.content !== content) {
+        state.pages.push(conflictCopy(page))
         notice.value = 'Another tab edited this page. Both versions have been kept.'
       }
-      if (page) Object.assign(page, { content, revision: page.content === previous ? page.revision : revision, dirty: true, deleted: false })
-      else state.pages.push({ path, content, revision, dirty: true })
+      // keep the vault's revision only if it belongs to the text this edit started from
+      Object.assign(page, { content, revision: page.content === previous ? page.revision : revision, dirty: true, deleted: false })
     })
   }
 
@@ -107,17 +118,15 @@ export function useWorkspace() {
   }
 
   async function move(path: string) {
-    path = normalize(path)
-    if (path === selected.value) return
-    const old = selected.value
+    const from = selected.value
+    if (path === from) return
+    if (pages.value.some(p => p.path === path)) throw new Error('That page already exists.')
     const moved = await mutate(state => {
-      if (state.pages.some(p => p.path === path)) throw new Error('That page already exists.')
-      const page = state.pages.find(p => p.path === old)
-      if (!page) throw new Error('This page no longer exists.')
-      // write the new file before deleting the old one during sync
+      const page = state.pages.find(p => p.path === from)
+      if (!page || state.pages.some(p => p.path === path)) throw new Error('Another tab changed this page.')
+      // sync writes the new file before deleting the old one
       state.pages.unshift({ path, content: page.content, revision: '', dirty: true })
-      page.deleted = true
-      page.dirty = true
+      Object.assign(page, { deleted: true, dirty: true })
     })
     if (moved) select(path)
   }
@@ -132,9 +141,9 @@ export function useWorkspace() {
   }
 
   async function sync() {
-    if (syncing || !ready.value) return
+    if (syncing || screen.value !== 'notebook') return
     if (!navigator.onLine) {
-      status.value = 'Offline · saved on this device'
+      status.value = OFFLINE
       return
     }
     syncing = true
@@ -143,19 +152,12 @@ export function useWorkspace() {
       await withVault(async vault => {
         const state = await vault.read()
         if (!state) return
-        const old = pages.value.find(p => p.path === selected.value)
-        const pristine = saving.value === 0 && old?.content === draft.value
         try {
-          const messages = await synchronize(state)
-          if (messages.length) notice.value = messages.join(' ')
+          const notices = await synchronize(state)
+          if (notices.length) notice.value = notices.join(' ')
         } finally {
           await vault.write(state)
-          adopt(state)
-          const current = state.pages.find(p => p.path === selected.value)
-          if (pristine && saving.value === 0 && current) {
-            draft.value = current.content
-            baseRevision.value = current.revision
-          }
+          adopt(state.pages)
           channel.postMessage('changed')
         }
       })
@@ -166,29 +168,36 @@ export function useWorkspace() {
         needsLogin.value = true
         status.value = 'Sign in to sync · saved locally'
       } else if (e instanceof TypeError) {
-        status.value = 'Offline · saved on this device'
+        status.value = OFFLINE
       } else {
         error.value = message(e)
         status.value = 'Sync paused · saved locally'
       }
-    } finally { syncing = false }
+    } finally {
+      syncing = false
+    }
   }
 
   async function login(credentials: Login) {
-    if (loginPending.value) return
-    loginPending.value = true
+    if (signingIn.value) return false
+    signingIn.value = true
     error.value = ''
     try {
-      await request('login', { method: 'POST', body: JSON.stringify(credentials) })
+      await api.login(credentials)
       await withVault(async vault => {
         if (!await vault.read()) await vault.write({ pages: [] })
       })
-      ready.value = true
+      screen.value = 'notebook'
       needsLogin.value = false
       void navigator.storage?.persist()
       await sync()
-    } catch (e) { error.value = message(e) }
-    finally { loginPending.value = false }
+      return true
+    } catch (e) {
+      error.value = message(e)
+      return false
+    } finally {
+      signingIn.value = false
+    }
   }
 
   async function forget() {
@@ -200,51 +209,53 @@ export function useWorkspace() {
       await withVault(async vault => {
         const state = await vault.read()
         if (state?.pages.some(p => p.dirty)) throw new Error('Sync pending changes in all tabs first.')
-        await request('logout', { method: 'POST' }).catch(e => {
+        await api.logout().catch(e => {
           if (!(e instanceof APIError && e.status === 401)) throw e
         })
         await vault.clear()
       })
       channel.postMessage('forgotten')
       location.reload()
-    } catch (e) { error.value = message(e) }
+    } catch (e) {
+      error.value = message(e)
+    }
   }
 
-  function unload(event: BeforeUnloadEvent) {
-    if (saving.value || error.value.startsWith('Not saved:')) event.preventDefault()
+  function guardUnload(event: BeforeUnloadEvent) {
+    if (saving.value || unsaved) event.preventDefault()
   }
-  function online() { void sync() }
+
   onMounted(async () => {
-    window.addEventListener('online', online)
-    window.addEventListener('beforeunload', unload)
-    channel.onmessage = event => {
-      if (event.data === 'forgotten') location.reload()
-      else void refresh().catch(e => { error.value = message(e) })
+    window.addEventListener('online', sync)
+    window.addEventListener('beforeunload', guardUnload)
+    channel.onmessage = ({ data }) => {
+      if (data === 'forgotten') location.reload()
+      else load().catch(e => { error.value = message(e) })
     }
     try {
-      await refresh()
-      if (ready.value) await sync()
-    } catch (e) { error.value = message(e) }
-    finally { loading.value = false }
-    interval = setInterval(() => { void sync() }, 30_000)
+      await load()
+      await sync()
+    } catch (e) {
+      error.value = message(e)
+    }
+    if (screen.value === 'loading') screen.value = 'login'
+    syncInterval = setInterval(sync, 30_000)
   })
+
   onUnmounted(() => {
-    clearTimeout(timer)
-    clearInterval(interval)
+    clearTimeout(syncTimer)
+    clearInterval(syncInterval)
     channel.close()
-    window.removeEventListener('online', online)
-    window.removeEventListener('beforeunload', unload)
+    window.removeEventListener('online', sync)
+    window.removeEventListener('beforeunload', guardUnload)
   })
-  return { pages: visible, ready, loading, loginPending, needsLogin, error, notice, status, selected, draft, pending, saving, select, edit, create, move, remove, sync, login, forget }
+
+  return {
+    screen, pages: visible, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn,
+    select, edit, create, move, remove, sync, login, forget,
+  }
 }
 
-function message(e: unknown) { return e instanceof Error ? e.message : 'Something went wrong.' }
-
-function normalize(path: string) {
-  path = path.trim()
-  if (!path.endsWith('.md')) path += '.md'
-  if (path === '.md' || path.length > 512 || /[\\\0\r\n]/.test(path) || path.split('/').some(p => !p || p.startsWith('.') || p.trim() !== p)) {
-    throw new Error('Use a relative path such as Projects/Idea.md, without hidden or parent directories.')
-  }
-  return path
+function message(e: unknown) {
+  return e instanceof Error ? e.message : 'Something went wrong.'
 }

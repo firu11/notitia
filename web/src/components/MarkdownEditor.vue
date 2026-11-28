@@ -1,49 +1,55 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { EditorState } from '@codemirror/state'
-import { EditorView, drawSelection, keymap } from '@codemirror/view'
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
+import { EditorView, drawSelection, keymap } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { livePreview } from '../editor/livePreview'
 
 const props = defineProps<{ content: string }>()
 const emit = defineEmits<{ change: [content: string] }>()
-const host = ref<HTMLDivElement>()
+const host = useTemplateRef('host')
 let view: EditorView | undefined
-let external = false
+let applyingProps = false
 
-function state() {
-  return EditorState.create({
+const highlight = HighlightStyle.define([
+  { tag: tags.keyword, color: '#c9a1df' },
+  { tag: tags.string, color: '#a8c29f' },
+  { tag: [tags.number, tags.bool], color: '#d1b58d' },
+  { tag: tags.comment, color: '#92969f' },
+  { tag: [tags.function(tags.variableName), tags.typeName], color: '#b6c8de' },
+])
+
+onMounted(() => {
+  view = new EditorView({
+    parent: host.value!,
     doc: props.content,
     extensions: [
-      history(), drawSelection(), EditorView.lineWrapping, EditorView.darkTheme.of(true),
+      history(),
+      drawSelection(),
+      EditorView.lineWrapping,
+      EditorView.darkTheme.of(true),
       markdown({ base: markdownLanguage, codeLanguages: languages }),
-      syntaxHighlighting(HighlightStyle.define([
-        { tag: tags.keyword, color: '#c9a1df' },
-        { tag: tags.string, color: '#a8c29f' },
-        { tag: [tags.number, tags.bool], color: '#d1b58d' },
-        { tag: tags.comment, color: '#92969f' },
-        { tag: [tags.function(tags.variableName), tags.typeName], color: '#b6c8de' },
-      ])),
+      syntaxHighlighting(highlight),
       keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: 'true' }),
       EditorView.updateListener.of(update => {
-        if (update.docChanged && !external) emit('change', update.state.doc.toString())
+        if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString())
       }),
     ],
   })
-}
-onMounted(() => { view = new EditorView({ state: state(), parent: host.value }) })
+})
+
 watch(() => props.content, content => {
   if (!view || view.state.doc.toString() === content) return
-  external = true
+  applyingProps = true
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } })
-  external = false
+  applyingProps = false
 })
+
 onBeforeUnmount(() => view?.destroy())
 </script>
 
@@ -60,115 +66,114 @@ onBeforeUnmount(() => view?.destroy())
 
 .markdown-editor :deep(.cm-editor) {
   font-size: 16px;
-}
 
-.markdown-editor :deep(.cm-editor.cm-focused) {
-  outline: none;
-}
+  &.cm-focused {
+    outline: none;
+  }
 
-.markdown-editor :deep(.cm-scroller) {
-  font-family: var(--mono);
-  line-height: 1.7;
-  overflow: visible;
-}
+  .cm-scroller {
+    font-family: var(--mono);
+    line-height: 1.7;
+    overflow: visible;
+  }
 
-.markdown-editor :deep(.cm-content) {
-  padding: 0 0 30vh;
-  caret-color: var(--ink);
-}
+  .cm-content {
+    padding: 0 0 30vh;
+    caret-color: var(--ink);
+  }
 
-.markdown-editor :deep(.cm-line) {
-  position: relative;
-  padding: 0;
-}
+  .cm-line {
+    position: relative;
+    padding: 0;
+  }
 
-.markdown-editor :deep(.cm-selectionBackground) {
-  background: #404752 !important;
-}
+  .cm-selectionBackground {
+    background: #404752 !important;
+  }
 
-.markdown-editor :deep(.cm-cursor) {
-  border-left-color: var(--ink);
-}
+  .cm-cursor {
+    border-left-color: var(--ink);
+  }
 
-.markdown-editor :deep(.md-heading) {
-  padding-block: .65em .35em;
-  font-weight: 650;
-  line-height: 1.4;
-}
+  .md-heading {
+    padding-block: .65em .35em;
+    font-weight: 650;
+    line-height: 1.4;
+  }
 
-.markdown-editor :deep(.md-h1) { font-size: 1.8em; }
-.markdown-editor :deep(.md-h2) { font-size: 1.5em; }
-.markdown-editor :deep(.md-h3) { font-size: 1.25em; }
-.markdown-editor :deep(.md-h4) { font-size: 1.1em; }
-.markdown-editor :deep(.md-h5), .markdown-editor :deep(.md-h6) { font-size: 1em; }
+  .md-h1 { font-size: 1.8em; }
+  .md-h2 { font-size: 1.5em; }
+  .md-h3 { font-size: 1.25em; }
+  .md-h4 { font-size: 1.1em; }
 
-.markdown-editor :deep(.md-heading-marker) {
-  position: absolute;
-  right: 100%;
-  top: .65em;
-  color: var(--muted);
-  font-size: inherit;
-  font-weight: inherit;
-  white-space: pre;
-}
+  /* sits in the left gutter so heading text never shifts */
+  .md-heading-marker {
+    position: absolute;
+    right: 100%;
+    top: .65em;
+    color: var(--muted);
+    white-space: pre;
+  }
 
-.markdown-editor :deep(.md-marker-hidden) { visibility: hidden; }
-.markdown-editor :deep(.md-strong) { font-weight: 700; }
-.markdown-editor :deep(.md-em) { font-style: italic; }
-.markdown-editor :deep(.md-strike) { text-decoration: line-through; }
+  .md-marker-hidden { visibility: hidden; }
+  .md-strong { font-weight: 700; }
+  .md-em { font-style: italic; }
+  .md-strike { text-decoration: line-through; }
 
-.markdown-editor :deep(.md-inline-code) {
-  border-radius: 2px;
-  background: #ffffff08;
-}
+  .md-inline-code {
+    border-radius: 2px;
+    background: #ffffff08;
+  }
 
-.markdown-editor :deep(.md-code-line) {
-  background: #ffffff05;
-}
+  .md-code-line {
+    background: #ffffff05;
+  }
 
-.markdown-editor :deep(.md-link) {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
+  .md-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
 
-.markdown-editor :deep(.md-quote) {
-  color: var(--muted);
-  font-style: italic;
-}
+  .md-quote {
+    color: var(--muted);
+    font-style: italic;
+  }
 
-.markdown-editor :deep(.md-bullet), .markdown-editor :deep(.md-list-marker) {
-  display: inline-block;
-  min-width: 1ch;
-  color: var(--muted);
-  text-align: center;
-}
+  .md-bullet, .md-list-marker {
+    display: inline-block;
+    min-width: 1ch;
+    color: var(--muted);
+    text-align: center;
+  }
 
-.markdown-editor :deep(.md-bullet) {
-  transform: scale(.65);
-}
+  .md-bullet {
+    transform: scale(.65);
+  }
 
-.markdown-editor :deep(.md-syntax), .markdown-editor :deep(.md-syntax span) {
-  color: var(--syntax);
-  font-weight: 400;
-  font-style: normal;
-  text-decoration: none;
-}
+  .md-syntax, .md-syntax span {
+    color: var(--syntax);
+    font-weight: 400;
+    font-style: normal;
+    text-decoration: none;
+  }
 
-.markdown-editor :deep(.md-checkbox) {
-  margin-inline: calc((3ch - 14px) / 2);
-}
+  /* same width as the "[ ]" it replaces */
+  .md-checkbox {
+    margin-inline: calc((3ch - 14px) / 2);
+  }
 
-.markdown-editor :deep(.md-image) {
-  max-width: 100%;
-  max-height: 500px;
-  object-fit: contain;
-  vertical-align: middle;
-}
+  .md-image {
+    max-width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+    vertical-align: middle;
+  }
 
-.markdown-editor :deep(.md-rule-line) {
-  border-bottom: 1px solid var(--line);
+  .md-rule-line {
+    border-bottom: 1px solid var(--line);
+  }
 }
 
 @media (max-width: 760px) {

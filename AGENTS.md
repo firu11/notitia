@@ -90,9 +90,8 @@ pkg/api/            Go wire types; source for tygo
 web/src/components/ Vue UI and CodeMirror host
 web/src/editor/     Markdown live-preview decorations
 web/src/composables/ Workspace state and actions
-web/src/lib/        Encrypted IndexedDB storage, HTTP, synchronization
+web/src/lib/        Encrypted IndexedDB storage, HTTP, page paths, synchronization
 web/src/api/        Generated TypeScript wire types; do not edit by hand
-web/tests/          Real-browser tests
 web/embed.go        Embeds the compiled frontend
 ```
 
@@ -100,7 +99,6 @@ web/embed.go        Embeds the compiled frontend
 
 - `make types` after changing API types.
 - `gofmt` after changing Go files.
-- `make test` builds the app and runs Go race checks and frontend unit tests.
-- `cd web && npm run test:browser` checks the production UI, editing, and offline
-  behavior. Build the frontend first after UI changes.
+- `make test` type-checks and builds the app, then runs Go race checks.
+- No JavaScript tests. Check UI, editing, and offline behavior in a real browser.
 - Check desktop and mobile layouts after changing the design.

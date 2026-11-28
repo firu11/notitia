@@ -55,14 +55,14 @@ func TestAuthenticationAndAPI(t *testing.T) {
 	if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteStrictMode {
 		t.Fatal("insecure session cookie")
 	}
-	if w := call("PUT", "/api/pages", api.WritePage{Path: "test.md", Content: "# Test"}, cookie, "https://evil.test"); w.Code != 403 {
+	if w := call("PUT", "/api/pages", api.Page{Path: "test.md", Content: "# Test"}, cookie, "https://evil.test"); w.Code != 403 {
 		t.Fatalf("cross-origin mutation: %d", w.Code)
 	}
-	w = call("PUT", "/api/pages", api.WritePage{Path: "test.md", Content: "# Test"}, cookie, "https://notes.test")
+	w = call("PUT", "/api/pages", api.Page{Path: "test.md", Content: "# Test"}, cookie, "https://notes.test")
 	if w.Code != 200 {
 		t.Fatalf("write: %d %s", w.Code, w.Body)
 	}
-	if w := call("PUT", "/api/pages", api.WritePage{Path: "test.md", Content: "stale"}, cookie, ""); w.Code != 409 {
+	if w := call("PUT", "/api/pages", api.Page{Path: "test.md", Content: "stale"}, cookie, ""); w.Code != 409 {
 		t.Fatalf("conflict: %d", w.Code)
 	}
 	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
