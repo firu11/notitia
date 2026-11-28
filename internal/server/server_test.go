@@ -19,7 +19,9 @@ func TestAuthenticationAndAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	handler := New(config.Config{Username: "me", Password: "correct password", SecureCookie: true}, s, fstest.MapFS{"index.html": {Data: []byte("app")}})
+	c := config.Config{Username: "me", Password: "correct password", SecureCookie: true}
+	assets := fstest.MapFS{"index.html": {Data: []byte("app")}}
+	handler := New(c, s, assets)
 	call := func(method, path string, body any, cookie *http.Cookie, origin string) *httptest.ResponseRecorder {
 		t.Helper()
 		data, err := json.Marshal(body)
@@ -62,10 +64,25 @@ func TestAuthenticationAndAPI(t *testing.T) {
 	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("list: %d", w.Code)
 	}
-	if w := call("POST", "/api/logout", nil, cookie, ""); w.Code != 200 {
-		t.Fatalf("logout: %d", w.Code)
+	handler = New(c, s, assets)
+	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 200 {
+		t.Fatalf("session after restart: %d", w.Code)
 	}
+	for name, value := range map[string]string{
+		"tampered": "9" + cookie.Value,
+		"expired":  "1." + (&Server{key: sessionKey(c)}).sign("1"),
+	} {
+		if w := call("GET", "/api/pages", nil, &http.Cookie{Name: cookieName, Value: value}, ""); w.Code != 401 {
+			t.Fatalf("%s session: %d", name, w.Code)
+		}
+	}
+	c.Password = "changed password"
+	handler = New(c, s, assets)
 	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 401 {
-		t.Fatalf("revoked session: %d", w.Code)
+		t.Fatalf("session after password change: %d", w.Code)
+	}
+	w = call("POST", "/api/logout", nil, nil, "")
+	if w.Code != 200 || w.Result().Cookies()[0].MaxAge >= 0 {
+		t.Fatalf("logout: %d", w.Code)
 	}
 }

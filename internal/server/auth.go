@@ -1,21 +1,35 @@
 package server
 
 import (
-	"crypto/rand"
+	"crypto/hmac"
+	"crypto/pbkdf2"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"notes/internal/api"
+	"notes/internal/config"
 )
 
 const (
 	cookieName      = "notes_session"
 	sessionLifetime = 30 * 24 * time.Hour
-	maxSessions     = 256
 	loginsPerMinute = 20
 )
+
+// sessionKey derives the cookie signing key, so changing credentials ends all sessions
+func sessionKey(c config.Config) []byte {
+	// slow derivation keeps a leaked cookie from being a fast password oracle
+	key, err := pbkdf2.Key(sha256.New, c.Password, []byte("notes session "+c.Username), 600_000, 32)
+	if err != nil {
+		panic(err)
+	}
+	return key
+}
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !s.allowLogin() {
@@ -35,49 +49,45 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token := rand.Text()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for t, expiry := range s.sessions {
-		if time.Now().After(expiry) {
-			delete(s.sessions, t)
-		}
-	}
-	if len(s.sessions) >= maxSessions {
-		fail(w, http.StatusTooManyRequests, "too many active sessions")
-		return
-	}
-	s.sessions[token] = time.Now().Add(sessionLifetime)
-	s.setCookie(w, token, int(sessionLifetime.Seconds()))
+	expiry := strconv.FormatInt(time.Now().Add(sessionLifetime).Unix(), 10)
+	s.setCookie(w, expiry+"."+s.sign(expiry), int(sessionLifetime.Seconds()))
 	reply(w, struct{}{})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
-	cookie, _ := r.Cookie(cookieName)
-	s.mu.Lock()
-	delete(s.sessions, cookie.Value)
-	s.mu.Unlock()
 	s.setCookie(w, "", -1)
 	reply(w, struct{}{})
 }
 
-// authorized rejects requests without a live session
+// authorized rejects requests without a valid session cookie
 func (s *Server) authorized(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie(cookieName)
-		if err != nil {
-			fail(w, http.StatusUnauthorized, "sign in to sync")
-			return
-		}
-		s.mu.Lock()
-		expiry, ok := s.sessions[cookie.Value]
-		s.mu.Unlock()
-		if !ok || time.Now().After(expiry) {
+		if !s.validSession(r) {
 			fail(w, http.StatusUnauthorized, "sign in to sync")
 			return
 		}
 		next(w, r)
 	}
+}
+
+// validSession checks the cookie signature and expiry
+func (s *Server) validSession(r *http.Request) bool {
+	cookie, err := r.Cookie(cookieName)
+	if err != nil {
+		return false
+	}
+	expiry, mac, ok := strings.Cut(cookie.Value, ".")
+	if !ok || !hmac.Equal([]byte(mac), []byte(s.sign(expiry))) {
+		return false
+	}
+	unix, err := strconv.ParseInt(expiry, 10, 64)
+	return err == nil && time.Now().Unix() < unix
+}
+
+func (s *Server) sign(expiry string) string {
+	m := hmac.New(sha256.New, s.key)
+	m.Write([]byte(expiry))
+	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
 func (s *Server) allowLogin() bool {

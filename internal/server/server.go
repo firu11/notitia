@@ -18,18 +18,19 @@ type Server struct {
 	config config.Config
 	store  *store.Store
 
-	mu       sync.Mutex
-	sessions map[string]time.Time
-	logins   int
-	window   time.Time
+	key []byte
+
+	mu     sync.Mutex
+	logins int
+	window time.Time
 }
 
 // New returns the application handler
 func New(c config.Config, st *store.Store, assets fs.FS) http.Handler {
-	s := &Server{config: c, store: st, sessions: make(map[string]time.Time)}
+	s := &Server{config: c, store: st, key: sessionKey(c)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", s.login)
-	mux.HandleFunc("POST /api/logout", s.authorized(s.logout))
+	mux.HandleFunc("POST /api/logout", s.logout)
 	mux.HandleFunc("GET /api/pages", s.authorized(s.listPages))
 	mux.HandleFunc("PUT /api/pages", s.authorized(s.writePage))
 	mux.HandleFunc("DELETE /api/pages", s.authorized(s.deletePage))
