@@ -27,7 +27,7 @@ export function useWorkspace() {
   // the server revision the draft is based on
   let base = '';
   let unsaved = false;
-  let syncing = false;
+  const syncing = ref(false);
   let syncTimer: ReturnType<typeof setTimeout> | undefined;
   let syncInterval: ReturnType<typeof setInterval> | undefined;
   const channel = new BroadcastChannel('notes-workspace');
@@ -153,12 +153,12 @@ export function useWorkspace() {
   }
 
   async function sync() {
-    if (syncing || screen.value !== 'notebook') return;
+    if (syncing.value || screen.value !== 'notebook') return;
     if (!navigator.onLine) {
       status.value = OFFLINE;
       return;
     }
-    syncing = true;
+    syncing.value = true;
     status.value = 'Syncing…';
     try {
       await withVault(async (vault) => {
@@ -186,7 +186,7 @@ export function useWorkspace() {
         status.value = 'Sync paused · saved locally';
       }
     } finally {
-      syncing = false;
+      syncing.value = false;
     }
   }
 
@@ -275,6 +275,7 @@ export function useWorkspace() {
     saving,
     pending,
     status,
+    syncing,
     error,
     notice,
     needsLogin,

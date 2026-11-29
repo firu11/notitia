@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { ChevronRight, FileText, Folder as FolderIcon, Plus, Settings } from '@lucide/vue';
+import { ChevronRight, FileText, Folder as FolderIcon, Plus, RefreshCw, Settings } from '@lucide/vue';
 import { name, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
 
-const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>();
-const emit = defineEmits<{ select: [path: string]; create: []; settings: [] }>();
+const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean; status: string; pending: number; syncing: boolean }>();
+const emit = defineEmits<{ select: [path: string]; create: []; sync: []; settings: [] }>();
 const search = ref('');
 const collapsed = reactive(new Set<string>());
 
@@ -41,6 +41,8 @@ const rows = computed(() => {
   walk(root, '', 0);
   return rows;
 });
+
+const syncLabel = computed(() => (props.pending ? `Sync now (${props.pending} pending)` : 'Sync now'));
 
 function toggle(folder: string) {
   if (!collapsed.delete(folder)) collapsed.add(folder);
@@ -83,6 +85,10 @@ function toggle(folder: string) {
       </template>
       <p v-if="!rows.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
     </nav>
+    <div class="sync">
+      <span role="status">{{ status }}</span>
+      <button class="icon-button quiet" :aria-label="syncLabel" :title="syncLabel" @click="emit('sync')"><RefreshCw :class="{ spinning: syncing }" aria-hidden="true" /></button>
+    </div>
     <footer>
       <button class="settings quiet" @click="emit('settings')"><Settings aria-hidden="true" />Settings</button>
       <button class="icon-button quiet" :aria-label="`Theme: ${settings.theme}`" :title="`Theme: ${settings.theme}`" @click="cycleTheme">
@@ -165,10 +171,36 @@ function toggle(folder: string) {
   background: var(--pending);
 }
 
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.sync span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 footer {
   display: flex;
   gap: 0.25rem;
-  padding-top: 0.5rem;
+  padding-top: 0.25rem;
   color: var(--muted);
 }
 

@@ -13,7 +13,7 @@ import SettingsDialog from './SettingsDialog.vue';
 import SignInDialog from './SignInDialog.vue';
 
 const workspace = useWorkspace();
-const { screen, pages, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn } = workspace;
+const { screen, pages, selected, draft, saving, pending, status, syncing, error, notice, needsLogin, signingIn } = workspace;
 const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
@@ -82,7 +82,19 @@ async function reconnect(credentials: Login) {
   </main>
 
   <div v-else class="notebook">
-    <PageSidebar :pages="pages" :selected="selected" :busy="saving > 0" :open="sidebarOpen" @select="select" @create="create" @settings="settingsOpen = true" />
+    <PageSidebar
+      :pages="pages"
+      :selected="selected"
+      :busy="saving > 0"
+      :open="sidebarOpen"
+      :status="saving ? 'Saving on this device…' : status"
+      :pending="pending"
+      :syncing="syncing"
+      @select="select"
+      @create="create"
+      @sync="workspace.sync"
+      @settings="settingsOpen = true"
+    />
     <button v-if="sidebarOpen" class="scrim" aria-label="Close pages" @click="sidebarOpen = false" />
 
     <main class="pane">
@@ -101,11 +113,6 @@ async function reconnect(credentials: Login) {
           <button @click="create">Create your first page</button>
         </section>
       </div>
-
-      <footer class="statusbar">
-        <span role="status">{{ saving ? 'Saving on this device…' : status }}</span>
-        <button class="quiet" @click="workspace.sync">Sync now{{ pending ? ` (${pending})` : '' }}</button>
-      </footer>
     </main>
 
     <SignInDialog v-model:open="reconnecting" :busy="signingIn" :error="error" @login="reconnect" />
@@ -151,16 +158,6 @@ async function reconnect(credentials: Login) {
   max-width: var(--editor-width);
   margin: 12vh auto 0;
   padding: 0 1.75rem 0 5.5rem;
-}
-
-.statusbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  color: var(--muted);
-  font-size: 0.6875rem;
 }
 
 .scrim {
