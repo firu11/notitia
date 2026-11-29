@@ -83,7 +83,7 @@ notes are ordinary Markdown files, not database records.
   outlines, and the 1px pressed-button offset.
 - Keep filesystem confinement, authentication, encryption, atomic writes, and
   conflict checks. Simplicity is not permission to remove data safety.
-- Do not overwrite user notes, `.env`, or unrelated user changes.
+- Do not overwrite user notes, `secrets.yaml`, or unrelated user changes.
 
 ## Structure
 

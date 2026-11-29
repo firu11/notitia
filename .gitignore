@@ -1,7 +1,7 @@
-.env
 node_modules/
 data/
 .DS_Store
 
 frontend/dist/
 /backend/bin/
+.env

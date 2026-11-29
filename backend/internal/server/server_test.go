@@ -38,6 +38,9 @@ func TestAuthenticationAndAPI(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		return w
 	}
+	if w := call("GET", "/api/health", nil, nil, ""); w.Code != 200 {
+		t.Fatalf("health: %d", w.Code)
+	}
 	if w := call("GET", "/api/pages", nil, nil, ""); w.Code != 401 {
 		t.Fatalf("anonymous access: %d", w.Code)
 	}

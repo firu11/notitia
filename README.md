@@ -6,9 +6,8 @@ ordinary UTF-8 `.md` files in the mounted directory. No database server.
 ## Docker
 
 ```sh
-cp .env.example .env
-# edit .env: choose a username and a unique password of at least 12 characters
-docker compose up --build -d
+# choose a username and a unique password of at least 12 characters
+NOTES_USERNAME=you NOTES_PASSWORD=your-long-password docker compose up --build -d
 ```
 
 Open **http://localhost:8080**. The Compose file uses a persistent named volume.

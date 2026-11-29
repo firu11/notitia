@@ -20,6 +20,11 @@ func (s *Server) routes(assets fs.FS) *http.ServeMux {
 	// public read-only links
 	mux.HandleFunc("GET /api/share", s.sharedPage)
 
+	// liveness for the deployment health check
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("healthy!"))
+	})
+
 	// unknown API routes must not fall through to the frontend
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "not found")

@@ -1,0 +1,23 @@
+name: notes
+server: haloy-api.firu.dev
+
+health_check_path: /api/health
+
+domains:
+  - domain: notes.firu.dev
+
+secret_providers:
+  sops:
+    prod:
+      file: ./secrets.yaml
+
+env:
+  - name: NOTES_USERNAME
+    from:
+      secret: sops:prod:username
+  - name: NOTES_PASSWORD
+    from:
+      secret: sops:prod:password
+
+volumes:
+  - /srv/data/notes:/data:rw,z
