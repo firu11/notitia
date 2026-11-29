@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, watchEffect } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Plus, RefreshCw, Settings } from '@lucide/vue';
 import { name, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
@@ -7,6 +7,7 @@ import { cycleTheme, settings, themes } from '../lib/settings';
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean; status: string; pending: number; syncing: boolean }>();
 const emit = defineEmits<{ select: [path: string]; create: []; sync: []; settings: [] }>();
 const search = defineModel<string>('search', { default: '' });
+const list = useTemplateRef('list');
 // collapsed folders belong to this browser, like settings
 const collapsed = reactive(new Set<string>(JSON.parse(localStorage.getItem('collapsed') ?? '[]')));
 watchEffect(() => localStorage.setItem('collapsed', JSON.stringify([...collapsed])));
@@ -46,6 +47,26 @@ const rows = computed(() => {
 
 const syncLabel = computed(() => (props.pending ? `Sync now (${props.pending} pending)` : 'Sync now'));
 
+// while searching, Tab and the arrow keys move through matches without leaving the search field
+const matches = computed(() => rows.value.flatMap((row) => ('page' in row ? [row.page.path] : [])));
+const highlighted = ref(0);
+const focused = ref(false);
+watch(search, () => (highlighted.value = 0));
+
+async function step(event: KeyboardEvent, forward = !event.shiftKey) {
+  const count = matches.value.length;
+  if (!search.value || !count) return;
+  event.preventDefault();
+  highlighted.value = (highlighted.value + (forward ? 1 : count - 1)) % count;
+  await nextTick();
+  list.value?.querySelector('.highlighted')?.scrollIntoView({ block: 'nearest' });
+}
+
+function openActive() {
+  const path = matches.value[highlighted.value];
+  if (path) emit('select', path);
+}
+
 function toggle(folder: string) {
   if (!collapsed.delete(folder)) collapsed.add(folder);
 }
@@ -54,10 +75,10 @@ function toggle(folder: string) {
 <template>
   <aside class="sidebar" :class="{ open }" aria-label="Pages">
     <div class="tools">
-      <input v-model="search" type="search" aria-label="Search pages" placeholder="Search pages…" />
+      <input v-model="search" type="search" aria-label="Search pages" placeholder="Search pages…" @focus="focused = true" @blur="focused = false" @keydown.enter="openActive" @keydown.tab="step" @keydown.down="step($event, true)" @keydown.up="step($event, false)" />
       <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create')"><Plus aria-hidden="true" /></button>
     </div>
-    <nav class="page-list" aria-label="Notebook files">
+    <nav ref="list" class="page-list" aria-label="Notebook files">
       <template v-for="row in rows" :key="'folder' in row ? row.folder + '/' : row.page.path">
         <button
           v-if="'folder' in row"
@@ -75,6 +96,7 @@ function toggle(folder: string) {
         <button
           v-else
           class="row page quiet"
+          :class="{ highlighted: focused && search && row.page.path === matches[highlighted] }"
           :style="{ '--depth': row.depth }"
           :aria-current="row.page.path === selected ? 'page' : undefined"
           :disabled="busy"
@@ -145,6 +167,11 @@ function toggle(folder: string) {
 
 .page[aria-current='page'] {
   background: var(--control);
+}
+
+.page.highlighted {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .icon,
