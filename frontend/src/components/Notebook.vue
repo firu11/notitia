@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { strToU8, zipSync } from 'fflate';
 import type { Login } from '../api/types';
 import { useWorkspace } from '../composables/useWorkspace';
-import { toPath } from '../lib/pages';
+import { pageURL, shareID, toPath, withShare } from '../lib/pages';
 import Banner from './Banner.vue';
 import LoginForm from './LoginForm.vue';
 import MarkdownEditor from './MarkdownEditor.vue';
@@ -44,6 +44,18 @@ async function focusEditor() {
   await renaming;
   await nextTick();
   editor.value?.focus();
+}
+
+const shared = computed(() => !!shareID(draft.value));
+
+// share marks the page public in its frontmatter and copies the link
+function share() {
+  const content = shared.value ? draft.value : withShare(draft.value);
+  const url = `${location.origin}${pageURL(selected.value)}?share=${shareID(content)}`;
+  // copy before awaiting so the click still counts as a user gesture
+  navigator.clipboard.writeText(url).catch(() => {});
+  if (!shared.value) workspace.edit(content);
+  notice.value = `Public link: ${url} — it works once this page syncs. Renaming the page changes the link; remove the share line to unshare.`;
 }
 
 function remove() {
@@ -98,7 +110,18 @@ async function reconnect(credentials: Login) {
     <button v-if="sidebarOpen" class="scrim" aria-label="Close pages" @click="sidebarOpen = false" />
 
     <main class="pane">
-      <PageHeader ref="header" :path="selected" :busy="saving > 0" @rename="rename" @download="download" @remove="remove" @toggle-sidebar="sidebarOpen = !sidebarOpen" @done="focusEditor" />
+      <PageHeader
+        ref="header"
+        :path="selected"
+        :busy="saving > 0"
+        :shared="shared"
+        @rename="rename"
+        @download="download"
+        @share="share"
+        @remove="remove"
+        @toggle-sidebar="sidebarOpen = !sidebarOpen"
+        @done="focusEditor"
+      />
       <Banner v-if="error" error dismissible @dismiss="error = ''">{{ error }}</Banner>
       <Banner v-if="notice" dismissible @dismiss="notice = ''">{{ notice }}</Banner>
       <Banner v-if="needsLogin">

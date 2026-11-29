@@ -25,6 +25,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const api = {
   login: (credentials: Login) => request('login', { method: 'POST', body: JSON.stringify(credentials) }),
   logout: () => request('logout', { method: 'POST' }),
+  shared: (path: string, id: string) => request<Page>(`share?${new URLSearchParams({ path, id })}`),
   list: () => request<Page[]>('pages'),
   save: ({ path, content, revision }: Page) => request<Page>('pages', { method: 'PUT', body: JSON.stringify({ path, content, revision }) }),
   remove: ({ path, revision }: Page) => request(`pages?${new URLSearchParams({ path, revision })}`, { method: 'DELETE' }),

@@ -5,13 +5,14 @@ import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-mar
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
-import { Compartment } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import { tags } from '@lezer/highlight';
 import { formattingKeymap } from '../editor/formatting';
+import { frontmatter } from '../editor/frontmatter';
 import { livePreview } from '../editor/livePreview';
 import { settings } from '../lib/settings';
 
-const props = defineProps<{ content: string }>();
+const props = defineProps<{ content: string; readonly?: boolean }>();
 const emit = defineEmits<{ change: [content: string] }>();
 const host = useTemplateRef('host');
 let view: EditorView | undefined;
@@ -36,11 +37,12 @@ onMounted(() => {
       drawSelection(),
       EditorView.lineWrapping,
       EditorView.darkTheme.of(true),
-      markdown({ base: markdownLanguage, codeLanguages: languages }),
+      markdown({ base: markdownLanguage, codeLanguages: languages, extensions: frontmatter }),
       syntaxHighlighting(highlight),
       keymap.of([...formattingKeymap, ...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       spellcheck.of(attributes()),
+      EditorState.readOnly.of(props.readonly),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString());
       }),

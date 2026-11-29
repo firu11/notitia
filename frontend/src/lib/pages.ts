@@ -40,3 +40,15 @@ export function urlPage(pathname: string) {
     return '';
   }
 }
+
+// shareID returns a page's public link ID from its frontmatter, mirroring the server rules
+export function shareID(content: string) {
+  const meta = /^---\n([^]*?)\n---\n/.exec(content)?.[1] ?? '';
+  return /^share:\s*['"]?([^'"\s]{16,})/m.exec(meta)?.[1] ?? '';
+}
+
+// withShare adds a random public link ID to a page's frontmatter
+export function withShare(content: string) {
+  const line = `share: ${crypto.randomUUID().replaceAll('-', '')}`;
+  return /^---\n[^]*?\n---\n/.test(content) ? `---\n${line}\n${content.slice(4)}` : `---\n${line}\n---\n${content}`;
+}

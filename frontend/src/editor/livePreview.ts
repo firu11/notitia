@@ -51,6 +51,7 @@ class Checkbox extends WidgetType {
     input.type = 'checkbox';
     input.className = 'md-checkbox';
     input.checked = this.checked;
+    input.disabled = view.state.readOnly;
     input.ariaLabel = 'Toggle task';
     input.addEventListener('change', () =>
       view.dispatch({
@@ -125,6 +126,7 @@ function decorations(state: EditorState): DecorationSet {
       }
 
       switch (name) {
+        case 'Frontmatter':
         case 'FencedCode':
         case 'CodeBlock': {
           const first = doc.lineAt(from).number;
@@ -134,6 +136,9 @@ function decorations(state: EditorState): DecorationSet {
           }
           return;
         }
+        case 'FrontmatterMark':
+          add(syntax, from, to);
+          return;
         case 'HeaderMark':
           // leading ATX hashes are handled with the heading
           if (from !== node.parent?.from || node.parent.name.startsWith('Setext')) markup(from, to);

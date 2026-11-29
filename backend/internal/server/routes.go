@@ -17,6 +17,9 @@ func (s *Server) routes(assets fs.FS) *http.ServeMux {
 	mux.HandleFunc("PUT /api/pages", s.authorized(s.writePage))
 	mux.HandleFunc("DELETE /api/pages", s.authorized(s.deletePage))
 
+	// public read-only links
+	mux.HandleFunc("GET /api/share", s.sharedPage)
+
 	// unknown API routes must not fall through to the frontend
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "not found")

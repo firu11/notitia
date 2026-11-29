@@ -148,6 +148,16 @@ func (s *Store) Delete(name, revision string) error {
 	return s.root.Remove(name)
 }
 
+// Read returns one page
+func (s *Store) Read(name string) (api.Page, error) {
+	if !validPath(name) {
+		return api.Page{}, ErrPath
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.read(name)
+}
+
 func (s *Store) read(name string) (api.Page, error) {
 	f, err := s.root.Open(name)
 	if err != nil {

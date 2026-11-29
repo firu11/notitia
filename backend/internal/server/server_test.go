@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"testing/fstest"
 
@@ -95,6 +96,39 @@ func TestPageURLsServeApp(t *testing.T) {
 		handler.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 200 || w.Body.String() != want {
 			t.Fatalf("%s: %d %q", path, w.Code, w.Body)
+		}
+	}
+}
+
+func TestSharedPages(t *testing.T) {
+	s, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for _, p := range []api.Page{
+		{Path: "public.md", Content: "---\nshare: 0123456789abcdef\n---\n# Hello\n"},
+		{Path: "weak.md", Content: "---\nshare: true\n---\nsecret\n"},
+		{Path: "private.md", Content: "secret\n"},
+	} {
+		if _, err := s.Write(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler := New(config.Config{Password: "p"}, s, fstest.MapFS{})
+	get := func(path, id string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest("GET", "/api/share?"+url.Values{"path": {path}, "id": {id}}.Encode(), nil))
+		return w
+	}
+	w := get("public.md", "0123456789abcdef")
+	var p api.Page
+	if err := json.NewDecoder(w.Body).Decode(&p); err != nil || w.Code != 200 || p.Content != "# Hello\n" || p.Revision != "" {
+		t.Fatalf("shared page: %d %+v", w.Code, p)
+	}
+	for _, c := range [][2]string{{"public.md", "0123456789abcdeX"}, {"public.md", ""}, {"weak.md", "true"}, {"private.md", ""}, {"missing.md", "0123456789abcdef"}, {"../x.md", ""}} {
+		if w := get(c[0], c[1]); w.Code != 404 {
+			t.Fatalf("%v: %d", c, w.Code)
 		}
 	}
 }

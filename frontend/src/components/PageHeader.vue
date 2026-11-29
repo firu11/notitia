@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue';
-import { Download, Menu, Trash2 } from '@lucide/vue';
+import { Download, Link, Menu, Trash2 } from '@lucide/vue';
 import { name } from '../lib/pages';
 
-const props = defineProps<{ path: string; busy: boolean }>();
-const emit = defineEmits<{ rename: [name: string]; download: []; remove: []; toggleSidebar: []; done: [] }>();
+const props = defineProps<{ path: string; busy?: boolean; shared?: boolean; readonly?: boolean }>();
+const emit = defineEmits<{ rename: [name: string]; download: []; share: []; remove: []; toggleSidebar: []; done: [] }>();
 const filename = ref('');
 const input = useTemplateRef('input');
 
@@ -37,12 +37,25 @@ defineExpose({
 
 <template>
   <header class="page-header">
-    <div class="bar">
-      <button class="icon-button quiet menu" aria-label="Toggle pages" @click="emit('toggleSidebar')"><Menu aria-hidden="true" /></button>
+    <div class="bar" :class="{ readonly }">
+      <button v-if="!readonly" class="icon-button quiet menu" aria-label="Toggle pages" @click="emit('toggleSidebar')"><Menu aria-hidden="true" /></button>
       <template v-if="path">
-        <input ref="input" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter.prevent="done" @keydown.esc="cancel" />
-        <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
-        <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
+        <input
+          ref="input"
+          v-model="filename"
+          :readonly="readonly"
+          class="filename quiet"
+          aria-label="Filename"
+          spellcheck="false"
+          @blur="rename"
+          @keydown.enter.prevent="done"
+          @keydown.esc="cancel"
+        />
+        <template v-if="!readonly">
+          <button class="icon-button quiet" :class="{ shared }" aria-label="Copy public link" :aria-pressed="shared" @click="emit('share')"><Link aria-hidden="true" /></button>
+          <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
+          <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
+        </template>
       </template>
     </div>
   </header>
@@ -79,6 +92,10 @@ defineExpose({
   }
 }
 
+.shared {
+  color: var(--accent);
+}
+
 .delete {
   color: var(--red);
 }
@@ -90,6 +107,11 @@ defineExpose({
 @media (max-width: 47.5rem) {
   .bar {
     padding: 0.625rem 1rem;
+  }
+
+  /* without the menu button, pad to the editor's 4.5rem text start directly */
+  .readonly {
+    padding-left: 4.5rem;
   }
 
   /* align the filename with the editor's 4.5rem text start */
