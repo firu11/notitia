@@ -37,21 +37,28 @@ defineExpose({
 
 <template>
   <header class="page-header">
-    <button class="icon-button quiet menu" aria-label="Toggle pages" @click="emit('toggleSidebar')"><Menu aria-hidden="true" /></button>
-    <template v-if="path">
-      <input ref="input" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter.prevent="done" @keydown.esc="cancel" />
-      <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
-      <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
-    </template>
+    <div class="bar">
+      <button class="icon-button quiet menu" aria-label="Toggle pages" @click="emit('toggleSidebar')"><Menu aria-hidden="true" /></button>
+      <template v-if="path">
+        <input ref="input" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter.prevent="done" @keydown.esc="cancel" />
+        <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
+        <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
+      </template>
+    </div>
   </header>
 </template>
 
 <style scoped>
+/* reserve the same gutter as the scrolling editor so both center identically */
 .page-header {
+  overflow: hidden;
+  scrollbar-gutter: stable both-edges;
+}
+
+.bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  width: 100%;
   max-width: var(--editor-width);
   min-height: 3.625rem;
   margin: 0 auto;
@@ -81,12 +88,14 @@ defineExpose({
 }
 
 @media (max-width: 47.5rem) {
-  .page-header {
+  .bar {
     padding: 0.625rem 1rem;
   }
 
+  /* align the filename with the editor's 4.5rem text start */
   .menu {
     display: inline-grid;
+    margin-right: 1.25rem;
   }
 }
 </style>

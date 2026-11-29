@@ -143,6 +143,8 @@ async function reconnect(credentials: Login) {
 .scroll {
   flex: 1;
   overflow: auto;
+  /* keep the editor centered like the header despite the scrollbar */
+  scrollbar-gutter: stable both-edges;
 }
 
 .empty {

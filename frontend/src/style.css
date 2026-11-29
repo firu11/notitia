@@ -2,6 +2,7 @@
   color-scheme: dark;
   color: var(--ink);
   background: var(--background);
+  scrollbar-color: var(--hover) transparent;
   /* light-dark() follows the color-scheme set by data-theme */
   --background: light-dark(oklch(98.8% calc(var(--surface) / 3) var(--hue)), oklch(25% var(--surface) var(--hue)));
   --sidebar: light-dark(oklch(96% calc(var(--surface) / 2) var(--hue)), oklch(22% var(--surface) var(--hue)));
@@ -68,6 +69,7 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
 }
 
 body {
