@@ -112,14 +112,14 @@ defineExpose({ focus: () => view?.focus() });
 }
 
 .markdown-editor :deep(.cm-editor) {
-  font-size: 1rem;
+  font-size: var(--editor-size);
 
   &.cm-focused {
     outline: none;
   }
 
   .cm-scroller {
-    font-family: var(--mono);
+    font-family: var(--editor-font);
     line-height: 1.7;
     overflow: visible;
   }
@@ -290,7 +290,7 @@ defineExpose({ focus: () => view?.focus() });
   }
 
   .markdown-editor :deep(.cm-editor) {
-    font-size: 0.9375rem;
+    font-size: calc(var(--editor-size) - 0.0625rem);
   }
 }
 </style>

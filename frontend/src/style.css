@@ -25,6 +25,7 @@
   --number: light-dark(#a35400, #ffb86b);
   --function: light-dark(#0b5cc4, #7fc1ff);
   --editor-width: 56rem;
+  --editor-size: 1rem;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -55,6 +56,28 @@
   --hue: 20;
   --surface: 0.008;
   --tint: 0.1;
+}
+
+/* fonts also apply outside the root, such as to the font buttons in settings */
+:root,
+[data-font='plex'] {
+  --editor-font: 'IBM Plex Mono', var(--mono);
+}
+
+[data-font='jetbrains'] {
+  --editor-font: 'JetBrains Mono', var(--mono);
+}
+
+[data-font='cascadia'] {
+  --editor-font: 'Cascadia Mono', var(--mono);
+}
+
+:root[data-size='small'] {
+  --editor-size: 0.875rem;
+}
+
+:root[data-size='large'] {
+  --editor-size: 1.125rem;
 }
 
 :root[data-width='narrow'] {

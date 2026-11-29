@@ -11,7 +11,11 @@ const choices = [
   { key: 'theme', label: 'Theme', options: ['dark', 'light', 'system'] },
   { key: 'palette', label: 'Color', options: ['neutral', 'blue', 'red'] },
   { key: 'width', label: 'Editor width', options: ['narrow', 'medium', 'wide'] },
+  { key: 'font', label: 'Font', options: ['plex', 'jetbrains', 'cascadia'] },
+  { key: 'size', label: 'Text size', options: ['small', 'medium', 'large'] },
 ] as const;
+
+const fonts: Record<string, string> = { plex: 'IBM Plex', jetbrains: 'JetBrains', cascadia: 'Cascadia' };
 
 function forget() {
   if (!confirm('Sign out and delete the offline copy from this browser? Notes on the server are kept.')) return;
@@ -28,7 +32,8 @@ function forget() {
         <button v-for="option in options" :key="option" class="quiet" :aria-pressed="settings[key] === option" @click="settings[key] = option">
           <component :is="themes[option as keyof typeof themes]" v-if="key === 'theme'" aria-hidden="true" />
           <span v-else-if="key === 'palette'" class="swatch" :data-palette="option" />
-          {{ option }}
+          <span v-if="key === 'font'" class="font" :data-font="option">{{ fonts[option] }}</span>
+          <template v-else>{{ option }}</template>
         </button>
       </div>
     </section>
@@ -82,6 +87,11 @@ function forget() {
   height: 0.625rem;
   border-radius: 50%;
   background: oklch(65% calc(var(--tint) * 1.5) var(--hue));
+}
+
+.font {
+  font-family: var(--editor-font);
+  text-transform: none;
 }
 
 .check {

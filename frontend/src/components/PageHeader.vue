@@ -74,7 +74,7 @@ function cancel() {
 .filename {
   flex: 1;
   padding-inline: 0;
-  font-family: var(--mono);
+  font-family: var(--editor-font);
   font-size: 1.25rem;
   font-weight: 600;
   height: 2.5rem;
