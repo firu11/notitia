@@ -113,7 +113,7 @@ h1 {
   width: 0.625rem;
   height: 0.625rem;
   border-radius: 50%;
-  background: oklch(65% calc(var(--surface) * 8) var(--hue));
+  background: oklch(65% calc(var(--tint) * 1.5) var(--hue));
 }
 
 .check {

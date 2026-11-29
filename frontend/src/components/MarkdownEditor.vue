@@ -106,7 +106,9 @@ defineExpose({ focus: () => view?.focus() });
   }
 
   .cm-cursor {
-    border-left-color: var(--ink);
+    border-left-color: var(--accent);
+    /* CodeMirror sets the height inline; scale around the center */
+    transform: scaleY(1.3);
   }
 
   .md-heading {

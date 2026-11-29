@@ -47,16 +47,14 @@
 
 [data-palette='blue'] {
   --hue: 255;
-  --surface: 0.018;
-  --tint: 0.08;
-  --syntax: var(--red);
+  --surface: 0.008;
+  --tint: 0.1;
 }
 
 [data-palette='red'] {
   --hue: 20;
-  --surface: 0.016;
-  --tint: 0.08;
-  --syntax: var(--red);
+  --surface: 0.008;
+  --tint: 0.1;
 }
 
 :root[data-width='narrow'] {
