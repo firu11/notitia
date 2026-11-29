@@ -113,6 +113,8 @@ function decorations(state: EditorState): DecorationSet {
       const current = active(from, to);
       const heading = /^(ATX|Setext)Heading(\d)$/.exec(name);
       if (heading) {
+        // an ATX heading with no text yet stays plain so typing "# " does not jump into the gutter
+        if (heading[1] === 'ATX' && /^#+\s*$/.test(doc.sliceString(from, to))) return false;
         add(headingLines[Number(heading[2]) - 1], doc.lineAt(from).from);
         const hashes = heading[1] === 'ATX' && /^#+[ \t]+/.exec(doc.sliceString(from, to));
         if (hashes) add(current ? headingMarker : hiddenHeadingMarker, from, from + hashes[0].length);
