@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watchEffect } from 'vue';
+import { computed, reactive, watchEffect } from 'vue';
 import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Plus, RefreshCw, Settings } from '@lucide/vue';
 import { name, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
 
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean; status: string; pending: number; syncing: boolean }>();
 const emit = defineEmits<{ select: [path: string]; create: []; sync: []; settings: [] }>();
-const search = ref('');
+const search = defineModel<string>('search', { default: '' });
 // collapsed folders belong to this browser, like settings
 const collapsed = reactive(new Set<string>(JSON.parse(localStorage.getItem('collapsed') ?? '[]')));
 watchEffect(() => localStorage.setItem('collapsed', JSON.stringify([...collapsed])));
@@ -22,7 +22,7 @@ const rows = computed(() => {
   const query = search.value.toLowerCase();
   const root: Folder = { folders: new Map(), pages: [] };
   for (const page of props.pages) {
-    if (!page.path.toLowerCase().includes(query)) continue;
+    if (!page.path.toLowerCase().includes(query) && !page.content.toLowerCase().includes(query)) continue;
     let folder = root;
     for (const part of page.path.split('/').slice(0, -1)) {
       if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), pages: [] });
@@ -54,7 +54,7 @@ function toggle(folder: string) {
 <template>
   <aside class="sidebar" :class="{ open }" aria-label="Pages">
     <div class="tools">
-      <input v-model="search" type="search" aria-label="Find a page" placeholder="Find a page…" />
+      <input v-model="search" type="search" aria-label="Search pages" placeholder="Search pages…" />
       <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create')"><Plus aria-hidden="true" /></button>
     </div>
     <nav class="page-list" aria-label="Notebook files">
@@ -121,6 +121,10 @@ function toggle(folder: string) {
 
 .tools input {
   padding-inline: 0.5rem;
+}
+
+.tools input::-webkit-search-cancel-button {
+  cursor: pointer;
 }
 
 .page-list {
@@ -221,8 +225,10 @@ footer {
 }
 
 .empty {
+  margin: 0;
   padding: 0.5rem;
   font-size: 0.75rem;
+  text-align: center;
 }
 
 @media (max-width: 47.5rem) {

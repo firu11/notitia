@@ -4,7 +4,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
-import { EditorView, drawSelection, keymap } from '@codemirror/view';
+import { Decoration, EditorView, MatchDecorator, ViewPlugin, drawSelection, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { Compartment, EditorState } from '@codemirror/state';
 import { tags } from '@lezer/highlight';
 import { formattingKeymap } from '../editor/formatting';
@@ -12,12 +12,13 @@ import { frontmatter } from '../editor/frontmatter';
 import { livePreview } from '../editor/livePreview';
 import { settings } from '../lib/settings';
 
-const props = defineProps<{ content: string; readonly?: boolean }>();
+const props = defineProps<{ content: string; readonly?: boolean; highlight?: string }>();
 const emit = defineEmits<{ change: [content: string] }>();
 const host = useTemplateRef('host');
 let view: EditorView | undefined;
 let applyingProps = false;
 const spellcheck = new Compartment();
+const matches = new Compartment();
 const attributes = () => EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: String(settings.spellcheck) });
 
 const highlight = HighlightStyle.define([
@@ -27,6 +28,26 @@ const highlight = HighlightStyle.define([
   { tag: tags.comment, color: 'var(--muted)' },
   { tag: [tags.function(tags.variableName), tags.typeName], color: 'var(--function)' },
 ]);
+
+// pattern matches the sidebar search: literal and case-insensitive
+const pattern = (query: string) => new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+
+function highlighter(query = '') {
+  if (!query) return [];
+  const decorator = new MatchDecorator({ regexp: pattern(query), decoration: Decoration.mark({ class: 'md-match' }) });
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = decorator.createDeco(view);
+      }
+      update(update: ViewUpdate) {
+        this.decorations = decorator.updateDeco(update, this.decorations);
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  );
+}
 
 onMounted(() => {
   view = new EditorView({
@@ -42,12 +63,16 @@ onMounted(() => {
       keymap.of([...formattingKeymap, ...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       spellcheck.of(attributes()),
+      matches.of(highlighter(props.highlight)),
       EditorState.readOnly.of(props.readonly),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString());
       }),
     ],
   });
+  // opening a page from a search jumps to its first match
+  const first = props.highlight && pattern(props.highlight).exec(props.content);
+  if (first) view.dispatch({ effects: EditorView.scrollIntoView(first.index, { y: 'center' }) });
 });
 
 watch(
@@ -63,6 +88,11 @@ watch(
 watch(
   () => settings.spellcheck,
   () => view?.dispatch({ effects: spellcheck.reconfigure(attributes()) }),
+);
+
+watch(
+  () => props.highlight,
+  (query) => view?.dispatch({ effects: matches.reconfigure(highlighter(query)) }),
 );
 
 onBeforeUnmount(() => view?.destroy());
@@ -237,6 +267,11 @@ defineExpose({ focus: () => view?.focus() });
     max-height: 31.25rem;
     object-fit: contain;
     vertical-align: middle;
+  }
+
+  .md-match {
+    border-radius: 0.125rem;
+    background: color-mix(in oklch, var(--pending) 35%, transparent);
   }
 
   .md-rule-line {

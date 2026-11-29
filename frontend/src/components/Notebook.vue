@@ -19,6 +19,7 @@ const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
 const shareOpen = ref(false);
+const search = ref('');
 const header = useTemplateRef('header');
 const editor = useTemplateRef('editor');
 let renaming = Promise.resolve();
@@ -97,6 +98,7 @@ async function reconnect(credentials: Login) {
 
   <div v-else class="notebook">
     <PageSidebar
+      v-model:search="search"
       :pages="pages"
       :selected="selected"
       :busy="saving > 0"
@@ -132,7 +134,7 @@ async function reconnect(credentials: Login) {
       </Banner>
 
       <div class="scroll">
-        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="split[1]" @change="edit" />
+        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="split[1]" :highlight="search" @change="edit" />
         <section v-else class="empty">
           <p>No page selected.</p>
           <button @click="create">Create your first page</button>
