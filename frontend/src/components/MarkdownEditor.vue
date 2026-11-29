@@ -188,6 +188,9 @@ defineExpose({ focus: () => view?.focus() });
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.1875rem;
+  }
+
+  &.md-open-links .md-link {
     cursor: pointer;
   }
 

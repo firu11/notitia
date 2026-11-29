@@ -170,11 +170,25 @@ function decorations(state: EditorState): DecorationSet {
           markup(from, from + 1);
           markup(end, to);
           add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end);
+          return;
+        }
+        case 'URL': {
+          // bare and <angle> autolinks; link destinations are handled with the link
+          if (node.parent?.name === 'Link') return;
+          const text = doc.sliceString(from, to);
+          const value = /^www\./i.test(text) ? `https://${text}` : !text.includes(':') && text.includes('@') ? `mailto:${text}` : text;
+          const href = safeURL(value, ['http:', 'https:', 'mailto:']);
+          if (href) add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from, to);
         }
       }
     },
   });
   return Decoration.set(ranges, true);
+}
+
+// showPointer marks links clickable only while the open modifier is held
+function showPointer(event: MouseEvent | KeyboardEvent, view: EditorView) {
+  view.dom.classList.toggle('md-open-links', event.metaKey || event.ctrlKey);
 }
 
 export const livePreview = [
@@ -184,6 +198,9 @@ export const livePreview = [
     provide: (field) => EditorView.decorations.from(field),
   }),
   EditorView.domEventHandlers({
+    mousemove: showPointer,
+    keydown: showPointer,
+    keyup: showPointer,
     click(event) {
       const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href]');
       if (!link || !(event.metaKey || event.ctrlKey)) return false;
