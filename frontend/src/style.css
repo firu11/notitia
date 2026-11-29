@@ -18,9 +18,11 @@
   --danger: light-dark(#a33a3a, #edb1b1);
   --danger-background: light-dark(#f6e3e3, #39282b);
   --pending: light-dark(#a8873f, #c3ab7e);
-  --keyword: light-dark(#8a4fb0, #c9a1df);
-  --string: light-dark(#4f7a43, #a8c29f);
-  --number: light-dark(#9a6a24, #d1b58d);
+  --strong: light-dark(#000, #fff);
+  --keyword: light-dark(#7a1fc2, #d59bff);
+  --string: light-dark(#2d7a14, #9edc7e);
+  --number: light-dark(#a35400, #ffb86b);
+  --function: light-dark(#0b5cc4, #7fc1ff);
   --editor-width: 51.25rem;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

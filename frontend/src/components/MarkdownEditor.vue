@@ -23,7 +23,7 @@ const highlight = HighlightStyle.define([
   { tag: tags.string, color: 'var(--string)' },
   { tag: [tags.number, tags.bool], color: 'var(--number)' },
   { tag: tags.comment, color: 'var(--muted)' },
-  { tag: [tags.function(tags.variableName), tags.typeName], color: 'var(--accent)' },
+  { tag: [tags.function(tags.variableName), tags.typeName], color: 'var(--function)' },
 ])
 
 onMounted(() => {
@@ -129,7 +129,12 @@ onBeforeUnmount(() => view?.destroy())
   }
 
   .md-marker-hidden { visibility: hidden; }
-  .md-strong { font-weight: 700; }
+  /* Menlo has no weight above bold, so a stroke thickens it without changing the glyph width */
+  .md-strong {
+    color: var(--strong);
+    font-weight: 700;
+    -webkit-text-stroke: .025em;
+  }
   .md-em { font-style: italic; }
   .md-strike { text-decoration: line-through; }
 
@@ -168,6 +173,7 @@ onBeforeUnmount(() => view?.destroy())
   .md-syntax, .md-syntax span {
     color: var(--syntax);
     font-weight: 400;
+    -webkit-text-stroke: 0;
     font-style: normal;
     text-decoration: none;
   }
