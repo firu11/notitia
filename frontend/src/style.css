@@ -24,7 +24,7 @@
   --string: light-dark(#2d7a14, #9edc7e);
   --number: light-dark(#a35400, #ffb86b);
   --function: light-dark(#0b5cc4, #7fc1ff);
-  --editor-width: 51.25rem;
+  --editor-width: 56rem;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -60,11 +60,11 @@
 }
 
 :root[data-width='narrow'] {
-  --editor-width: 42rem;
+  --editor-width: 46rem;
 }
 
 :root[data-width='wide'] {
-  --editor-width: 64rem;
+  --editor-width: 66rem;
 }
 
 * {
