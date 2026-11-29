@@ -75,6 +75,7 @@ const codeLine = Decoration.line({ class: 'md-code-line' });
 const codeFirstLine = Decoration.line({ class: 'md-code-line md-code-first' });
 const codeLastLine = Decoration.line({ class: 'md-code-line md-code-last' });
 const codeOnlyLine = Decoration.line({ class: 'md-code-line md-code-first md-code-last' });
+const underline = Decoration.mark({ class: 'md-underline' });
 const ruleLine = Decoration.line({ class: 'md-rule-line' });
 const headingLines = [1, 2, 3, 4, 5, 6].map((level) => Decoration.line({ class: `md-heading md-h${level}` }));
 
@@ -149,6 +150,18 @@ function decorations(state: EditorState): DecorationSet {
           add(ruleLine, doc.lineAt(from).from);
           markup(from, to);
           return false;
+        case 'HTMLTag': {
+          // Markdown has no underline syntax, so render <u> up to its closing tag
+          if (doc.sliceString(from, to).toLowerCase() !== '<u>') return;
+          let close = node.nextSibling;
+          while (close && !(close.name === 'HTMLTag' && doc.sliceString(close.from, close.to).toLowerCase() === '</u>')) close = close.nextSibling;
+          if (!close) return;
+          const visible = active(from, close.to);
+          markup(from, to, visible);
+          markup(close.from, close.to, visible);
+          if (close.from > to) add(underline, to, close.from);
+          return;
+        }
         case 'Image': {
           const match = linkPattern.exec(doc.sliceString(from, to));
           const src = match && safeURL(match[2], ['http:', 'https:']);

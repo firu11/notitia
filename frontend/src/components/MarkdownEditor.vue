@@ -7,6 +7,7 @@ import { languages } from '@codemirror/language-data';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { Compartment } from '@codemirror/state';
 import { tags } from '@lezer/highlight';
+import { formattingKeymap } from '../editor/formatting';
 import { livePreview } from '../editor/livePreview';
 import { settings } from '../lib/settings';
 
@@ -37,7 +38,7 @@ onMounted(() => {
       EditorView.darkTheme.of(true),
       markdown({ base: markdownLanguage, codeLanguages: languages }),
       syntaxHighlighting(highlight),
-      keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+      keymap.of([...formattingKeymap, ...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       spellcheck.of(attributes()),
       EditorView.updateListener.of((update) => {
@@ -162,6 +163,10 @@ defineExpose({ focus: () => view?.focus() });
   }
   .md-strike {
     text-decoration: line-through;
+  }
+  .md-underline {
+    text-decoration: underline;
+    text-underline-offset: 0.1875rem;
   }
 
   .md-inline-code {
