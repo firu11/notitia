@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
-import { Ellipsis, Menu } from '@lucide/vue'
+import { Download, Menu, Trash2 } from '@lucide/vue'
 import { name } from '../lib/pages'
 
 const props = defineProps<{ path: string; busy: boolean }>()
@@ -42,13 +42,8 @@ defineExpose({
         @keydown.enter="input?.blur()"
         @keydown.esc="cancel"
       />
-      <details class="actions">
-        <summary class="icon-button quiet" aria-label="Page actions" title="Page actions"><Ellipsis aria-hidden="true" /></summary>
-        <div class="menu-items">
-          <button class="quiet" @click="emit('download')">Download</button>
-          <button class="quiet delete" :disabled="busy" @click="emit('remove')">Delete</button>
-        </div>
-      </details>
+      <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
+      <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
     </template>
   </header>
 </template>
@@ -69,27 +64,13 @@ defineExpose({
   flex: 1;
   padding-inline: 0;
   font-family: var(--mono);
-  font-size: 15px;
-}
+  font-size: 20px;
+  font-weight: 600;
+  height: 40px;
 
-.actions {
-  position: relative;
-}
-
-.menu-items {
-  display: grid;
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 5;
-  min-width: 110px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  background: var(--sidebar);
-}
-
-.menu-items button {
-  text-align: left;
+  &:hover, &:focus {
+    background: transparent;
+  }
 }
 
 .delete {
