@@ -1,5 +1,5 @@
 # Notes
-A self-hosted, single-user Markdown notebook that works offline.
+A minimalistic, self-hosted, single-user Markdown notebook that works offline.
 
 Notes are plain `.md` files in a directory you own. No database, no proprietary format. Edit them in the browser, offline or online, or with any other tool.
 
@@ -12,7 +12,7 @@ Notes are plain `.md` files in a directory you own. No database, no proprietary 
   reconnect.
 - **No silent data loss.** Saves are atomic and revision-checked. Conflicts keep
   both versions.
-- **Small.** One Go binary, one account, one Docker image.
+- **Small.** One Go binary, one account, one Docker image. Uses around 10 MB of RAM.
 
 ## Quick start
 ```sh

@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	cookieName            = "notes_session"
-	sessionLifetime       = 30 * 24 * time.Hour
-	failedLoginsPerMinute = 1
+	cookieName          = "notes_session"
+	sessionLifetime     = 30 * 24 * time.Hour
+	failedLoginsPerHour = 10
 )
 
 // sessionKey derives the cookie signing key, so changing credentials ends all sessions
@@ -32,9 +32,10 @@ func sessionKey(c config.Config) []byte {
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	if !s.allowLogin() {
-		w.Header().Set("Retry-After", "60")
-		fail(w, http.StatusTooManyRequests, "too many login attempts; wait a minute")
+	if wait := s.allowLogin(); wait > 0 {
+		minutes := int(wait.Minutes()) + 1
+		w.Header().Set("Retry-After", strconv.Itoa(minutes*60))
+		fail(w, http.StatusTooManyRequests, "too many login attempts; try again in "+strconv.Itoa(minutes)+" min")
 		return
 	}
 	var login api.Login
@@ -91,18 +92,19 @@ func (s *Server) sign(expiry string) string {
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
-// allowLogin reserves an attempt up front, so concurrent guesses cannot exceed the limit
-func (s *Server) allowLogin() bool {
+// allowLogin reserves an attempt up front, so concurrent guesses cannot exceed the limit.
+// It returns how long to wait when the limit is reached, or zero.
+func (s *Server) allowLogin() time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if time.Since(s.window) > time.Minute {
+	if time.Since(s.window) > time.Hour {
 		s.window, s.logins = time.Now(), 0
 	}
-	if s.logins >= failedLoginsPerMinute {
-		return false
+	if s.logins >= failedLoginsPerHour {
+		return time.Hour - time.Since(s.window)
 	}
 	s.logins++
-	return true
+	return 0
 }
 
 // refundLogin returns the reserved attempt, so only failed logins count

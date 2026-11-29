@@ -46,7 +46,7 @@ func TestAuthenticationAndAPI(t *testing.T) {
 		t.Fatalf("anonymous access: %d", w.Code)
 	}
 	// successful logins do not count toward the limit
-	for range failedLoginsPerMinute {
+	for range failedLoginsPerHour {
 		if w := call("POST", "/api/login", api.Login{Username: "me", Password: "correct password"}, nil, ""); w.Code != 200 {
 			t.Fatalf("repeated login: %d %s", w.Code, w.Body)
 		}
@@ -55,7 +55,7 @@ func TestAuthenticationAndAPI(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("login: %d %s", w.Code, w.Body)
 	}
-	for range failedLoginsPerMinute {
+	for range failedLoginsPerHour {
 		if w := call("POST", "/api/login", api.Login{Username: "me", Password: "wrong"}, nil, ""); w.Code != 401 {
 			t.Fatalf("wrong password: %d", w.Code)
 		}
