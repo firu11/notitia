@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { languages } from '@codemirror/language-data'
-import { EditorView, drawSelection, keymap } from '@codemirror/view'
-import { Compartment } from '@codemirror/state'
-import { tags } from '@lezer/highlight'
-import { livePreview } from '../editor/livePreview'
-import { settings } from '../lib/settings'
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { languages } from '@codemirror/language-data';
+import { EditorView, drawSelection, keymap } from '@codemirror/view';
+import { Compartment } from '@codemirror/state';
+import { tags } from '@lezer/highlight';
+import { livePreview } from '../editor/livePreview';
+import { settings } from '../lib/settings';
 
-const props = defineProps<{ content: string }>()
-const emit = defineEmits<{ change: [content: string] }>()
-const host = useTemplateRef('host')
-let view: EditorView | undefined
-let applyingProps = false
-const spellcheck = new Compartment()
-const attributes = () => EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: String(settings.spellcheck) })
+const props = defineProps<{ content: string }>();
+const emit = defineEmits<{ change: [content: string] }>();
+const host = useTemplateRef('host');
+let view: EditorView | undefined;
+let applyingProps = false;
+const spellcheck = new Compartment();
+const attributes = () => EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: String(settings.spellcheck) });
 
 const highlight = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--keyword)' },
@@ -24,7 +24,7 @@ const highlight = HighlightStyle.define([
   { tag: [tags.number, tags.bool], color: 'var(--number)' },
   { tag: tags.comment, color: 'var(--muted)' },
   { tag: [tags.function(tags.variableName), tags.typeName], color: 'var(--function)' },
-])
+]);
 
 onMounted(() => {
   view = new EditorView({
@@ -40,23 +40,29 @@ onMounted(() => {
       keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       spellcheck.of(attributes()),
-      EditorView.updateListener.of(update => {
-        if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString())
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString());
       }),
     ],
-  })
-})
+  });
+});
 
-watch(() => props.content, content => {
-  if (!view || view.state.doc.toString() === content) return
-  applyingProps = true
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } })
-  applyingProps = false
-})
+watch(
+  () => props.content,
+  (content) => {
+    if (!view || view.state.doc.toString() === content) return;
+    applyingProps = true;
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } });
+    applyingProps = false;
+  },
+);
 
-watch(() => settings.spellcheck, () => view?.dispatch({ effects: spellcheck.reconfigure(attributes()) }))
+watch(
+  () => settings.spellcheck,
+  () => view?.dispatch({ effects: spellcheck.reconfigure(attributes()) }),
+);
 
-onBeforeUnmount(() => view?.destroy())
+onBeforeUnmount(() => view?.destroy());
 </script>
 
 <template>
@@ -66,7 +72,7 @@ onBeforeUnmount(() => view?.destroy())
 <style scoped>
 .markdown-editor {
   max-width: var(--editor-width);
-  margin: .75rem auto 5rem;
+  margin: 0.75rem auto 5rem;
   padding: 0 1.75rem 0 5.5rem;
 }
 
@@ -102,7 +108,7 @@ onBeforeUnmount(() => view?.destroy())
   }
 
   .md-heading {
-    padding-block: .65em .35em;
+    padding-block: 0.65em 0.35em;
     font-weight: 650;
     line-height: 1.4;
   }
@@ -111,35 +117,51 @@ onBeforeUnmount(() => view?.destroy())
   .md-heading:first-child {
     padding-top: 0;
 
-    .md-heading-marker { top: 0; }
+    .md-heading-marker {
+      top: 0;
+    }
   }
 
-  .md-h1 { font-size: 1.8em; }
-  .md-h2 { font-size: 1.5em; }
-  .md-h3 { font-size: 1.25em; }
-  .md-h4 { font-size: 1.1em; }
+  .md-h1 {
+    font-size: 1.8em;
+  }
+  .md-h2 {
+    font-size: 1.5em;
+  }
+  .md-h3 {
+    font-size: 1.25em;
+  }
+  .md-h4 {
+    font-size: 1.1em;
+  }
 
   /* sits in the left gutter so heading text never shifts */
   .md-heading-marker {
     position: absolute;
     right: 100%;
-    top: .65em;
+    top: 0.65em;
     color: var(--syntax);
     white-space: pre;
   }
 
-  .md-marker-hidden { visibility: hidden; }
+  .md-marker-hidden {
+    visibility: hidden;
+  }
   /* Menlo has no weight above bold, so a stroke thickens it without changing the glyph width */
   .md-strong {
     color: var(--strong);
     font-weight: 700;
-    -webkit-text-stroke: .025em;
+    -webkit-text-stroke: 0.025em;
   }
-  .md-em { font-style: italic; }
-  .md-strike { text-decoration: line-through; }
+  .md-em {
+    font-style: italic;
+  }
+  .md-strike {
+    text-decoration: line-through;
+  }
 
   .md-inline-code {
-    border-radius: .125rem;
+    border-radius: 0.125rem;
     background: var(--code);
   }
 
@@ -150,7 +172,7 @@ onBeforeUnmount(() => view?.destroy())
   .md-link {
     color: var(--accent);
     text-decoration: underline;
-    text-underline-offset: .1875rem;
+    text-underline-offset: 0.1875rem;
     cursor: pointer;
   }
 
@@ -159,7 +181,8 @@ onBeforeUnmount(() => view?.destroy())
     font-style: italic;
   }
 
-  .md-bullet, .md-list-marker {
+  .md-bullet,
+  .md-list-marker {
     display: inline-block;
     min-width: 1ch;
     color: var(--syntax);
@@ -167,10 +190,11 @@ onBeforeUnmount(() => view?.destroy())
   }
 
   .md-bullet {
-    transform: scale(.65);
+    transform: scale(0.65);
   }
 
-  .md-syntax, .md-syntax span {
+  .md-syntax,
+  .md-syntax span {
     color: var(--syntax);
     font-weight: 400;
     -webkit-text-stroke: 0;
@@ -180,7 +204,7 @@ onBeforeUnmount(() => view?.destroy())
 
   /* same width as the "[ ]" it replaces */
   .md-checkbox {
-    margin-inline: calc((3ch - .875rem) / 2);
+    margin-inline: calc((3ch - 0.875rem) / 2);
   }
 
   .md-image {
@@ -197,12 +221,12 @@ onBeforeUnmount(() => view?.destroy())
 
 @media (max-width: 47.5rem) {
   .markdown-editor {
-    margin-top: .75rem;
+    margin-top: 0.75rem;
     padding: 0 1rem 0 4.5rem;
   }
 
   .markdown-editor :deep(.cm-editor) {
-    font-size: .9375rem;
+    font-size: 0.9375rem;
   }
 }
 </style>

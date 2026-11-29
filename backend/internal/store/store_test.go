@@ -97,7 +97,7 @@ func TestExternalChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, p.Path), []byte("external edit"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, p.Path), []byte("external edit"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Write(api.Page{Path: p.Path, Content: "browser edit", Revision: p.Revision}); !errors.Is(err, ErrConflict) {
@@ -107,7 +107,7 @@ func TestExternalChanges(t *testing.T) {
 
 func TestIndexOnlyInNewNotebook(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "mine.md"), []byte("mine"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "mine.md"), []byte("mine"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	s, err := Open(dir)

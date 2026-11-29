@@ -1,42 +1,42 @@
-import type { Page } from '../api/types'
+import type { Page } from '../api/types';
 
 // LocalPage is a page in the browser vault; dirty pages have unsynced changes
 export interface LocalPage extends Page {
-  dirty?: boolean
-  deleted?: boolean
+  dirty?: boolean;
+  deleted?: boolean;
 }
 
 // INDEX is the default page, shown at /
-export const INDEX = 'index.md'
+export const INDEX = 'index.md';
 
 // name returns the path without the .md extension
-export const name = (path: string) => path.slice(0, -3)
+export const name = (path: string) => path.slice(0, -3);
 
 export const conflictCopy = (page: LocalPage): LocalPage => ({
   path: `${name(page.path)} (conflict ${crypto.randomUUID()}).md`,
   content: page.content,
   revision: '',
   dirty: true,
-})
+});
 
 // toPath turns a user-typed name into a page path, mirroring the server rules
 export function toPath(input: string) {
-  const page = input.trim()
-  if (page.length > 509 || /[.\\\0\r\n]/.test(page) || page.split('/').some(p => !p || p.trim() !== p)) {
-    throw new Error('Use a relative path such as Projects/Idea, without dots or empty folders.')
+  const page = input.trim();
+  if (page.length > 509 || /[.\\\0\r\n]/.test(page) || page.split('/').some((p) => !p || p.trim() !== p)) {
+    throw new Error('Use a relative path such as Projects/Idea, without dots or empty folders.');
   }
-  return `${page}.md`
+  return `${page}.md`;
 }
 
 // pageURL maps school.md to /school and the index to /
-export const pageURL = (path: string) => path === INDEX ? '/' : '/' + name(path).split('/').map(encodeURIComponent).join('/')
+export const pageURL = (path: string) => (path === INDEX ? '/' : '/' + name(path).split('/').map(encodeURIComponent).join('/'));
 
 // urlPage maps /school to school.md and / to the index
 export function urlPage(pathname: string) {
   try {
-    const page = decodeURIComponent(pathname.slice(1))
-    return page ? `${page}.md` : INDEX
+    const page = decodeURIComponent(pathname.slice(1));
+    return page ? `${page}.md` : INDEX;
   } catch {
-    return ''
+    return '';
   }
 }

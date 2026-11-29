@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
+import { X } from '@lucide/vue';
 
-defineProps<{ error?: boolean; dismissible?: boolean }>()
-const emit = defineEmits<{ dismiss: [] }>()
+defineProps<{ error?: boolean; dismissible?: boolean }>();
+const emit = defineEmits<{ dismiss: [] }>();
 </script>
 
 <template>
@@ -14,10 +14,10 @@ const emit = defineEmits<{ dismiss: [] }>()
 
 <style scoped>
 .banner {
-  padding: .625rem 1.125rem;
+  padding: 0.625rem 1.125rem;
   background: var(--info);
   color: var(--accent);
-  font-size: .8125rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 

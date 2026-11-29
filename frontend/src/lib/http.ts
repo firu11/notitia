@@ -1,7 +1,12 @@
-import type { Login, Page } from '../api/types'
+import type { Login, Page } from '../api/types';
 
 export class APIError extends Error {
-  constructor(readonly status: number, message: string) { super(message) }
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -9,12 +14,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     signal: AbortSignal.timeout(10_000),
     headers: { 'Content-Type': 'application/json' },
-  })
+  });
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ message: `Request failed (${response.status})` }))
-    throw new APIError(response.status, body.message)
+    const body = await response.json().catch(() => ({ message: `Request failed (${response.status})` }));
+    throw new APIError(response.status, body.message);
   }
-  return response.json()
+  return response.json();
 }
 
 export const api = {
@@ -23,4 +28,4 @@ export const api = {
   list: () => request<Page[]>('pages'),
   save: ({ path, content, revision }: Page) => request<Page>('pages', { method: 'PUT', body: JSON.stringify({ path, content, revision }) }),
   remove: ({ path, revision }: Page) => request(`pages?${new URLSearchParams({ path, revision })}`, { method: 'DELETE' }),
-}
+};

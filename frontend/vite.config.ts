@@ -1,6 +1,6 @@
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import { createHash } from 'node:crypto'
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import { createHash } from 'node:crypto';
 
 export default defineConfig({
   plugins: [
@@ -8,10 +8,11 @@ export default defineConfig({
     {
       name: 'offline-shell',
       generateBundle(_, bundle) {
-        const files = ['/', ...Object.keys(bundle).map(name => '/' + name)]
-        const version = JSON.stringify(createHash('sha256').update(files.join('|')).digest('hex').slice(0, 16))
+        const files = ['/', ...Object.keys(bundle).map((name) => '/' + name)];
+        const version = JSON.stringify(createHash('sha256').update(files.join('|')).digest('hex').slice(0, 16));
         this.emitFile({
-          type: 'asset', fileName: 'sw.js',
+          type: 'asset',
+          fileName: 'sw.js',
           source: `
 const files = ${JSON.stringify(files)};
 const cacheName = 'notes-shell-' + ${version};
@@ -34,9 +35,9 @@ self.addEventListener('fetch', event => {
   ));
 });
 `,
-        })
+        });
       },
     },
   ],
   server: { proxy: { '/api': 'http://localhost:8080' } },
-})
+});

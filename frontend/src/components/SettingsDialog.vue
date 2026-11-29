@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { useTemplateRef, watch } from 'vue'
-import { Download, LogOut, X } from '@lucide/vue'
-import { settings, themes } from '../lib/settings'
+import { useTemplateRef, watch } from 'vue';
+import { Download, LogOut, X } from '@lucide/vue';
+import { settings, themes } from '../lib/settings';
 
-defineProps<{ pending: number }>()
-const emit = defineEmits<{ export: []; forget: [] }>()
-const open = defineModel<boolean>('open', { required: true })
-const dialog = useTemplateRef('dialog')
+defineProps<{ pending: number }>();
+const emit = defineEmits<{ export: []; forget: [] }>();
+const open = defineModel<boolean>('open', { required: true });
+const dialog = useTemplateRef('dialog');
 
 const choices = [
   { key: 'theme', label: 'Theme', options: ['dark', 'light', 'system'] },
   { key: 'palette', label: 'Color', options: ['neutral', 'blue', 'red'] },
   { key: 'width', label: 'Editor width', options: ['narrow', 'medium', 'wide'] },
-] as const
+] as const;
 
-watch(open, value => {
-  if (value) dialog.value?.showModal()
-  else dialog.value?.close()
-})
+watch(open, (value) => {
+  if (value) dialog.value?.showModal();
+  else dialog.value?.close();
+});
 
 function forget() {
-  if (!confirm('Sign out and delete the offline copy from this browser? Notes on the server are kept.')) return
-  open.value = false
-  emit('forget')
+  if (!confirm('Sign out and delete the offline copy from this browser? Notes on the server are kept.')) return;
+  open.value = false;
+  emit('forget');
 }
 </script>
 
@@ -38,13 +38,7 @@ function forget() {
       <section v-for="{ key, label, options } in choices" :key="key" class="setting" role="group" :aria-label="label">
         <span>{{ label }}</span>
         <div class="segmented">
-          <button
-            v-for="option in options"
-            :key="option"
-            class="quiet"
-            :aria-pressed="settings[key] === option"
-            @click="settings[key] = option"
-          >
+          <button v-for="option in options" :key="option" class="quiet" :aria-pressed="settings[key] === option" @click="settings[key] = option">
             <component :is="themes[option as keyof typeof themes]" v-if="key === 'theme'" aria-hidden="true" />
             <span v-else-if="key === 'palette'" class="swatch" :data-palette="option" />
             {{ option }}
@@ -66,16 +60,16 @@ function forget() {
 <style scoped>
 .content {
   display: grid;
-  gap: .875rem;
+  gap: 0.875rem;
   padding: 1rem;
-  font-size: .8125rem;
+  font-size: 0.8125rem;
 }
 
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: -.25rem -.25rem 0 0;
+  margin: -0.25rem -0.25rem 0 0;
 }
 
 h1 {
@@ -84,14 +78,14 @@ h1 {
 
 .setting {
   display: grid;
-  gap: .375rem;
+  gap: 0.375rem;
 }
 
 .segmented {
   display: flex;
-  gap: .125rem;
-  padding: .125rem;
-  border-radius: .25rem;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 0.25rem;
   background: var(--sidebar);
 }
 
@@ -100,24 +94,24 @@ h1 {
   flex: 1;
   align-items: center;
   justify-content: center;
-  gap: .375rem;
+  gap: 0.375rem;
   color: var(--muted);
   text-transform: capitalize;
 }
 
-.segmented [aria-pressed="true"] {
+.segmented [aria-pressed='true'] {
   background: var(--control);
   color: var(--ink);
 }
 
 .segmented .lucide {
-  width: .875rem;
-  height: .875rem;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .swatch {
-  width: .625rem;
-  height: .625rem;
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: 50%;
   background: oklch(65% calc(var(--surface) * 8) var(--hue));
 }
@@ -125,7 +119,7 @@ h1 {
 .check {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
   cursor: pointer;
 }
 
@@ -139,12 +133,12 @@ hr {
 .action {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
 .action .lucide {
-  width: .875rem;
-  height: .875rem;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .danger {
@@ -152,7 +146,7 @@ hr {
 }
 
 small {
-  margin-top: -.5rem;
+  margin-top: -0.5rem;
   line-height: 1.5;
 }
 </style>

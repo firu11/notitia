@@ -11,8 +11,8 @@
   --ink: light-dark(oklch(24% var(--surface) var(--hue)), oklch(90% var(--surface) var(--hue)));
   --muted: light-dark(oklch(54% calc(var(--surface) * 2) var(--hue)), oklch(67.5% calc(var(--surface) * 2) var(--hue)));
   --accent: light-dark(oklch(48% calc(var(--tint) * 2) var(--hue)), oklch(82.6% var(--tint) var(--hue)));
-  --selection: light-dark(oklch(88% calc(var(--tint) * .6) var(--hue)), oklch(40% calc(var(--tint) * .6) var(--hue)));
-  --info: light-dark(oklch(94% calc(var(--tint) * .4) var(--hue)), oklch(30.7% calc(var(--tint) * .5) var(--hue)));
+  --selection: light-dark(oklch(88% calc(var(--tint) * 0.6) var(--hue)), oklch(40% calc(var(--tint) * 0.6) var(--hue)));
+  --info: light-dark(oklch(94% calc(var(--tint) * 0.4) var(--hue)), oklch(30.7% calc(var(--tint) * 0.5) var(--hue)));
   --code: light-dark(#0000000a, #ffffff08);
   --red: light-dark(#c24848, #dc8585);
   --danger: light-dark(#a33a3a, #edb1b1);
@@ -27,41 +27,42 @@
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
-:root[data-theme="system"] {
+:root[data-theme='system'] {
   color-scheme: light dark;
 }
 
 /* palettes also apply outside the root, such as to the swatches in settings */
-:root, [data-palette="neutral"] {
+:root,
+[data-palette='neutral'] {
   --hue: 265;
-  --surface: .006;
-  --tint: .035;
+  --surface: 0.006;
+  --tint: 0.035;
   --syntax: light-dark(oklch(72% var(--surface) var(--hue)), oklch(48% var(--surface) var(--hue)));
 }
 
-[data-palette="blue"] {
+[data-palette='blue'] {
   --hue: 255;
-  --surface: .018;
-  --tint: .08;
+  --surface: 0.018;
+  --tint: 0.08;
   --syntax: var(--red);
 }
 
-[data-palette="red"] {
+[data-palette='red'] {
   --hue: 20;
-  --surface: .016;
-  --tint: .08;
+  --surface: 0.016;
+  --tint: 0.08;
   --syntax: var(--red);
 }
 
-:root[data-width="narrow"] {
+:root[data-width='narrow'] {
   --editor-width: 42rem;
 }
 
-:root[data-width="wide"] {
+:root[data-width='wide'] {
   --editor-width: 64rem;
 }
 
@@ -71,41 +72,50 @@
 
 body {
   margin: 0;
-  font: .875rem/1.5 system-ui, sans-serif;
+  font:
+    0.875rem/1.5 system-ui,
+    sans-serif;
 }
 
-button, input, summary {
+button,
+input,
+summary {
   font: inherit;
   color: inherit;
 }
 
-:where(button, summary, input:not([type="checkbox"])) {
+:where(button, summary, input:not([type='checkbox'])) {
   height: 1.75rem;
-  padding: 0 .5rem;
+  padding: 0 0.5rem;
   background: var(--control);
   border: 0;
-  border-radius: .1875rem;
+  border-radius: 0.1875rem;
 }
 
-button, summary {
+button,
+summary {
   cursor: pointer;
   user-select: none;
 }
 
-button:hover:not(:disabled), summary:hover, input:not([type="checkbox"]):hover, input:not([type="checkbox"]):focus {
+button:hover:not(:disabled),
+summary:hover,
+input:not([type='checkbox']):hover,
+input:not([type='checkbox']):focus {
   background: var(--hover);
 }
 
-button:active:not(:disabled), summary:active {
+button:active:not(:disabled),
+summary:active {
   transform: translateY(1px);
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: .5;
+  opacity: 0.5;
 }
 
-input:not([type="checkbox"]) {
+input:not([type='checkbox']) {
   min-width: 0;
   width: 100%;
 }
@@ -119,54 +129,55 @@ input::placeholder {
   outline-offset: 2px;
 }
 
-input:not([type="checkbox"]):focus {
+input:not([type='checkbox']):focus {
   outline: none;
 }
 
-input[type="checkbox"] {
+input[type='checkbox'] {
   appearance: none;
   display: inline-grid;
   place-content: center;
-  width: .875rem;
-  height: .875rem;
+  width: 0.875rem;
+  height: 0.875rem;
   margin: 0;
   border: 1px solid var(--muted);
-  border-radius: .1875rem;
+  border-radius: 0.1875rem;
   background: transparent;
   vertical-align: middle;
   cursor: pointer;
 }
 
-input[type="checkbox"]::before {
-  content: "";
-  width: .4375rem;
-  height: .25rem;
+input[type='checkbox']::before {
+  content: '';
+  width: 0.4375rem;
+  height: 0.25rem;
   border: solid var(--background);
   border-width: 0 0 1.5px 1.5px;
   transform: translateY(-1px) rotate(-45deg);
   visibility: hidden;
 }
 
-input[type="checkbox"]:checked {
+input[type='checkbox']:checked {
   border-color: var(--accent);
   background: var(--accent);
 }
 
-input[type="checkbox"]:checked::before {
+input[type='checkbox']:checked::before {
   visibility: visible;
 }
 
-form, label {
+form,
+label {
   display: grid;
 }
 
 form {
-  gap: .875rem;
+  gap: 0.875rem;
 }
 
 label {
-  gap: .3125rem;
-  font-size: .8125rem;
+  gap: 0.3125rem;
+  font-size: 0.8125rem;
 }
 
 h1 {
@@ -175,13 +186,14 @@ h1 {
   font-weight: 500;
 }
 
-p, small {
+p,
+small {
   color: var(--muted);
   line-height: 1.7;
 }
 
 small {
-  font-size: .6875rem;
+  font-size: 0.6875rem;
 }
 
 dialog {

@@ -1,47 +1,40 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch } from 'vue'
-import { Download, Menu, Trash2 } from '@lucide/vue'
-import { name } from '../lib/pages'
+import { ref, useTemplateRef, watch } from 'vue';
+import { Download, Menu, Trash2 } from '@lucide/vue';
+import { name } from '../lib/pages';
 
-const props = defineProps<{ path: string; busy: boolean }>()
-const emit = defineEmits<{ rename: [name: string]; download: []; remove: []; toggleSidebar: [] }>()
-const filename = ref('')
-const input = useTemplateRef('input')
+const props = defineProps<{ path: string; busy: boolean }>();
+const emit = defineEmits<{ rename: [name: string]; download: []; remove: []; toggleSidebar: [] }>();
+const filename = ref('');
+const input = useTemplateRef('input');
 
-const reset = () => { filename.value = name(props.path) }
-watch(() => props.path, reset, { immediate: true })
+const reset = () => {
+  filename.value = name(props.path);
+};
+watch(() => props.path, reset, { immediate: true });
 
 function rename() {
-  if (filename.value !== name(props.path)) emit('rename', filename.value)
+  if (filename.value !== name(props.path)) emit('rename', filename.value);
 }
 
 function cancel() {
-  reset()
-  input.value?.blur()
+  reset();
+  input.value?.blur();
 }
 
 defineExpose({
   focusName() {
-    input.value?.focus()
-    input.value?.select()
+    input.value?.focus();
+    input.value?.select();
   },
-})
+});
 </script>
 
 <template>
   <header class="page-header">
     <button class="icon-button quiet menu" aria-label="Toggle pages" @click="emit('toggleSidebar')"><Menu aria-hidden="true" /></button>
     <template v-if="path">
-      <input
-        ref="input"
-        v-model="filename"
-        class="filename quiet"
-        aria-label="Filename"
-        spellcheck="false"
-        @blur="rename"
-        @keydown.enter="input?.blur()"
-        @keydown.esc="cancel"
-      />
+      <input ref="input" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter="input?.blur()" @keydown.esc="cancel" />
       <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
       <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
     </template>
@@ -52,12 +45,12 @@ defineExpose({
 .page-header {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
   width: 100%;
   max-width: var(--editor-width);
   min-height: 3.625rem;
   margin: 0 auto;
-  padding: .75rem 1.75rem .75rem 5.5rem;
+  padding: 0.75rem 1.75rem 0.75rem 5.5rem;
 }
 
 .filename {
@@ -68,7 +61,8 @@ defineExpose({
   font-weight: 600;
   height: 2.5rem;
 
-  &:hover, &:focus {
+  &:hover,
+  &:focus {
     background: transparent;
   }
 }
@@ -83,7 +77,7 @@ defineExpose({
 
 @media (max-width: 47.5rem) {
   .page-header {
-    padding: .625rem 1rem;
+    padding: 0.625rem 1rem;
   }
 
   .menu {

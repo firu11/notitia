@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import type { Login } from '../api/types'
+import { ref } from 'vue';
+import type { Login } from '../api/types';
 
-defineProps<{ busy: boolean; reconnect?: boolean }>()
-const emit = defineEmits<{ login: [credentials: Login]; cancel: [] }>()
-const username = ref('')
-const password = ref('')
+defineProps<{ busy: boolean; reconnect?: boolean }>();
+const emit = defineEmits<{ login: [credentials: Login]; cancel: [] }>();
+const username = ref('');
+const password = ref('');
 
 function submit() {
-  emit('login', { username: username.value, password: password.value })
-  password.value = ''
+  emit('login', { username: username.value, password: password.value });
+  password.value = '';
 }
 </script>
 

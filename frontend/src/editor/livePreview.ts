@@ -1,59 +1,79 @@
-import { syntaxTree } from '@codemirror/language'
-import { StateField, type EditorState, type Range } from '@codemirror/state'
-import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view'
+import { syntaxTree } from '@codemirror/language';
+import { StateField, type EditorState, type Range } from '@codemirror/state';
+import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 
 class Bullet extends WidgetType {
-  eq() { return true }
+  eq() {
+    return true;
+  }
   toDOM() {
-    const span = document.createElement('span')
-    span.className = 'md-bullet'
-    span.textContent = '▪'
-    span.ariaHidden = 'true'
-    return span
+    const span = document.createElement('span');
+    span.className = 'md-bullet';
+    span.textContent = '▪';
+    span.ariaHidden = 'true';
+    return span;
   }
 }
 
 class ImageWidget extends WidgetType {
-  constructor(readonly src: string, readonly alt: string) { super() }
-  eq(other: ImageWidget) { return this.src === other.src && this.alt === other.alt }
+  constructor(
+    readonly src: string,
+    readonly alt: string,
+  ) {
+    super();
+  }
+  eq(other: ImageWidget) {
+    return this.src === other.src && this.alt === other.alt;
+  }
   toDOM() {
-    const img = document.createElement('img')
-    img.className = 'md-image'
-    img.src = this.src
-    img.alt = this.alt
-    img.loading = 'lazy'
-    img.referrerPolicy = 'no-referrer'
-    return img
+    const img = document.createElement('img');
+    img.className = 'md-image';
+    img.src = this.src;
+    img.alt = this.alt;
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    return img;
   }
 }
 
 class Checkbox extends WidgetType {
-  constructor(readonly checked: boolean, readonly from: number) { super() }
-  eq(other: Checkbox) { return this.checked === other.checked && this.from === other.from }
-  toDOM(view: EditorView) {
-    const input = document.createElement('input')
-    input.type = 'checkbox'
-    input.className = 'md-checkbox'
-    input.checked = this.checked
-    input.ariaLabel = 'Toggle task'
-    input.addEventListener('change', () => view.dispatch({
-      changes: { from: this.from, to: this.from + 3, insert: input.checked ? '[x]' : '[ ]' },
-    }))
-    return input
+  constructor(
+    readonly checked: boolean,
+    readonly from: number,
+  ) {
+    super();
   }
-  ignoreEvent() { return true }
+  eq(other: Checkbox) {
+    return this.checked === other.checked && this.from === other.from;
+  }
+  toDOM(view: EditorView) {
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'md-checkbox';
+    input.checked = this.checked;
+    input.ariaLabel = 'Toggle task';
+    input.addEventListener('change', () =>
+      view.dispatch({
+        changes: { from: this.from, to: this.from + 3, insert: input.checked ? '[x]' : '[ ]' },
+      }),
+    );
+    return input;
+  }
+  ignoreEvent() {
+    return true;
+  }
 }
 
-const syntax = Decoration.mark({ class: 'md-syntax' })
-const hidden = Decoration.replace({})
-const bullet = Decoration.replace({ widget: new Bullet() })
-const listMarker = Decoration.mark({ class: 'md-list-marker' })
-const activeListMarker = Decoration.mark({ class: 'md-list-marker md-syntax' })
-const headingMarker = Decoration.mark({ class: 'md-heading-marker' })
-const hiddenHeadingMarker = Decoration.mark({ class: 'md-heading-marker md-marker-hidden' })
-const codeLine = Decoration.line({ class: 'md-code-line' })
-const ruleLine = Decoration.line({ class: 'md-rule-line' })
-const headingLines = [1, 2, 3, 4, 5, 6].map(level => Decoration.line({ class: `md-heading md-h${level}` }))
+const syntax = Decoration.mark({ class: 'md-syntax' });
+const hidden = Decoration.replace({});
+const bullet = Decoration.replace({ widget: new Bullet() });
+const listMarker = Decoration.mark({ class: 'md-list-marker' });
+const activeListMarker = Decoration.mark({ class: 'md-list-marker md-syntax' });
+const headingMarker = Decoration.mark({ class: 'md-heading-marker' });
+const hiddenHeadingMarker = Decoration.mark({ class: 'md-heading-marker md-marker-hidden' });
+const codeLine = Decoration.line({ class: 'md-code-line' });
+const ruleLine = Decoration.line({ class: 'md-rule-line' });
+const headingLines = [1, 2, 3, 4, 5, 6].map((level) => Decoration.line({ class: `md-heading md-h${level}` }));
 
 const styles: Record<string, Decoration> = {
   StrongEmphasis: Decoration.mark({ class: 'md-strong' }),
@@ -61,108 +81,107 @@ const styles: Record<string, Decoration> = {
   Strikethrough: Decoration.mark({ class: 'md-strike' }),
   InlineCode: Decoration.mark({ class: 'md-inline-code' }),
   Blockquote: Decoration.mark({ class: 'md-quote' }),
-}
-const marks = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo'])
-const linkPattern = /^!?\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/
+};
+const marks = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo']);
+const linkPattern = /^!?\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/;
 
 // safeURL returns an absolute URL for allowed protocols, or an empty string
 function safeURL(value: string, protocols: string[]) {
-  const url = URL.parse(value, location.origin)
-  return url && protocols.includes(url.protocol) ? url.href : ''
+  const url = URL.parse(value, location.origin);
+  return url && protocols.includes(url.protocol) ? url.href : '';
 }
 
 // decorations renders Markdown formatting, revealing syntax on lines touched by the selection
 function decorations(state: EditorState): DecorationSet {
-  const { doc, selection } = state
-  const ranges: Range<Decoration>[] = []
-  const add = (decoration: Decoration, from: number, to = from) => ranges.push(decoration.range(from, to))
-  const active = (from: number, to: number) =>
-    selection.ranges.some(r => from <= doc.lineAt(r.to).to && to >= doc.lineAt(r.from).from)
+  const { doc, selection } = state;
+  const ranges: Range<Decoration>[] = [];
+  const add = (decoration: Decoration, from: number, to = from) => ranges.push(decoration.range(from, to));
+  const active = (from: number, to: number) => selection.ranges.some((r) => from <= doc.lineAt(r.to).to && to >= doc.lineAt(r.from).from);
   const markup = (from: number, to: number, visible = active(from, to)) => {
-    if (to > from) add(visible ? syntax : hidden, from, to)
-  }
+    if (to > from) add(visible ? syntax : hidden, from, to);
+  };
 
   // ponytail: rebuilds the whole document; switch to visible ranges if large notes get slow
   syntaxTree(state).iterate({
     enter({ name, from, to, node }) {
-      const current = active(from, to)
-      const heading = /^(ATX|Setext)Heading(\d)$/.exec(name)
+      const current = active(from, to);
+      const heading = /^(ATX|Setext)Heading(\d)$/.exec(name);
       if (heading) {
-        add(headingLines[Number(heading[2]) - 1], doc.lineAt(from).from)
-        const hashes = heading[1] === 'ATX' && /^#+[ \t]+/.exec(doc.sliceString(from, to))
-        if (hashes) add(current ? headingMarker : hiddenHeadingMarker, from, from + hashes[0].length)
-        return
+        add(headingLines[Number(heading[2]) - 1], doc.lineAt(from).from);
+        const hashes = heading[1] === 'ATX' && /^#+[ \t]+/.exec(doc.sliceString(from, to));
+        if (hashes) add(current ? headingMarker : hiddenHeadingMarker, from, from + hashes[0].length);
+        return;
       }
-      const style = styles[name]
-      if (style) add(style, from, to)
+      const style = styles[name];
+      if (style) add(style, from, to);
       if (marks.has(name)) {
-        const parent = node.parent
-        markup(from, to, parent?.name === 'FencedCode' ? active(parent.from, parent.to) : current)
-        return
+        const parent = node.parent;
+        markup(from, to, parent?.name === 'FencedCode' ? active(parent.from, parent.to) : current);
+        return;
       }
 
       switch (name) {
         case 'FencedCode':
         case 'CodeBlock':
-          for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) add(codeLine, doc.line(n).from)
-          return
+          for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) add(codeLine, doc.line(n).from);
+          return;
         case 'HeaderMark':
           // leading ATX hashes are handled with the heading
-          if (from !== node.parent?.from || node.parent.name.startsWith('Setext')) markup(from, to)
-          return false
+          if (from !== node.parent?.from || node.parent.name.startsWith('Setext')) markup(from, to);
+          return false;
         case 'ListMark':
-          if (!current && /^[-+*]$/.test(doc.sliceString(from, to))) add(bullet, from, to)
-          else add(current ? activeListMarker : listMarker, from, to)
-          return
+          if (!current && /^[-+*]$/.test(doc.sliceString(from, to))) add(bullet, from, to);
+          else add(current ? activeListMarker : listMarker, from, to);
+          return;
         case 'TaskMarker':
-          if (current) markup(from, to)
-          else add(Decoration.replace({ widget: new Checkbox(doc.sliceString(from, to) !== '[ ]', from) }), from, to)
-          return
+          if (current) markup(from, to);
+          else add(Decoration.replace({ widget: new Checkbox(doc.sliceString(from, to) !== '[ ]', from) }), from, to);
+          return;
         case 'HorizontalRule':
-          add(ruleLine, doc.lineAt(from).from)
-          markup(from, to)
-          return false
+          add(ruleLine, doc.lineAt(from).from);
+          markup(from, to);
+          return false;
         case 'Image': {
-          const match = linkPattern.exec(doc.sliceString(from, to))
-          const src = match && safeURL(match[2], ['http:', 'https:'])
-          if (!src) return
-          const widget = new ImageWidget(src, match[1])
+          const match = linkPattern.exec(doc.sliceString(from, to));
+          const src = match && safeURL(match[2], ['http:', 'https:']);
+          if (!src) return;
+          const widget = new ImageWidget(src, match[1]);
           if (!current) {
-            add(Decoration.replace({ widget }), from, to)
-            return false
+            add(Decoration.replace({ widget }), from, to);
+            return false;
           }
-          markup(from, to)
-          add(Decoration.widget({ widget, side: 1 }), to)
-          return false
+          markup(from, to);
+          add(Decoration.widget({ widget, side: 1 }), to);
+          return false;
         }
         case 'Link': {
-          const match = linkPattern.exec(doc.sliceString(from, to))
-          const href = match && safeURL(match[2], ['http:', 'https:', 'mailto:'])
-          if (!href) return
-          const end = from + 1 + match[1].length
-          markup(from, from + 1)
-          markup(end, to)
-          add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end)
+          const match = linkPattern.exec(doc.sliceString(from, to));
+          const href = match && safeURL(match[2], ['http:', 'https:', 'mailto:']);
+          if (!href) return;
+          const end = from + 1 + match[1].length;
+          markup(from, from + 1);
+          markup(end, to);
+          add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end);
         }
       }
     },
-  })
-  return Decoration.set(ranges, true)
+  });
+  return Decoration.set(ranges, true);
 }
 
 export const livePreview = [
   StateField.define<DecorationSet>({
     create: decorations,
-    update: (value, tr) => tr.docChanged || tr.selection || tr.reconfigured ? decorations(tr.state) : value,
-    provide: field => EditorView.decorations.from(field),
+    update: (value, tr) => (tr.docChanged || tr.selection || tr.reconfigured ? decorations(tr.state) : value),
+    provide: (field) => EditorView.decorations.from(field),
   }),
   EditorView.domEventHandlers({
     click(event) {
-      const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href]')
-      if (!link || !(event.metaKey || event.ctrlKey)) return false
-      window.open(link.dataset.href, '_blank', 'noopener,noreferrer')
-      event.preventDefault()
-      return true
+      const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href]');
+      if (!link || !(event.metaKey || event.ctrlKey)) return false;
+      window.open(link.dataset.href, '_blank', 'noopener,noreferrer');
+      event.preventDefault();
+      return true;
     },
   }),
-]
+];

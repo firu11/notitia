@@ -38,7 +38,7 @@ type Store struct {
 
 // Open opens a store confined to dir
 func Open(dir string) (*Store, error) {
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
 	root, err := os.OpenRoot(dir)
@@ -106,11 +106,11 @@ func (s *Store) Write(p api.Page) (api.Page, error) {
 	}
 
 	dir := path.Dir(p.Path)
-	if err := s.root.MkdirAll(dir, 0700); err != nil {
+	if err := s.root.MkdirAll(dir, 0o700); err != nil {
 		return api.Page{}, err
 	}
 	tmp := path.Join(dir, ".notes-"+rand.Text())
-	f, err := s.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	f, err := s.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return api.Page{}, err
 	}

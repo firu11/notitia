@@ -1,68 +1,68 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue'
-import { strToU8, zipSync } from 'fflate'
-import type { Login } from '../api/types'
-import { useWorkspace } from '../composables/useWorkspace'
-import { toPath } from '../lib/pages'
-import Banner from './Banner.vue'
-import LoginForm from './LoginForm.vue'
-import MarkdownEditor from './MarkdownEditor.vue'
-import PageHeader from './PageHeader.vue'
-import PageSidebar from './PageSidebar.vue'
-import SettingsDialog from './SettingsDialog.vue'
-import SignInDialog from './SignInDialog.vue'
+import { nextTick, ref, useTemplateRef } from 'vue';
+import { strToU8, zipSync } from 'fflate';
+import type { Login } from '../api/types';
+import { useWorkspace } from '../composables/useWorkspace';
+import { toPath } from '../lib/pages';
+import Banner from './Banner.vue';
+import LoginForm from './LoginForm.vue';
+import MarkdownEditor from './MarkdownEditor.vue';
+import PageHeader from './PageHeader.vue';
+import PageSidebar from './PageSidebar.vue';
+import SettingsDialog from './SettingsDialog.vue';
+import SignInDialog from './SignInDialog.vue';
 
-const workspace = useWorkspace()
-const { screen, pages, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn } = workspace
-const sidebarOpen = ref(false)
-const reconnecting = ref(false)
-const settingsOpen = ref(false)
-const header = useTemplateRef('header')
+const workspace = useWorkspace();
+const { screen, pages, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn } = workspace;
+const sidebarOpen = ref(false);
+const reconnecting = ref(false);
+const settingsOpen = ref(false);
+const header = useTemplateRef('header');
 
 function select(path: string) {
-  workspace.open(path)
-  sidebarOpen.value = false
+  workspace.open(path);
+  sidebarOpen.value = false;
 }
 
 async function create() {
-  if (!await workspace.create()) return
-  sidebarOpen.value = false
-  await nextTick()
-  header.value?.focusName()
+  if (!(await workspace.create())) return;
+  sidebarOpen.value = false;
+  await nextTick();
+  header.value?.focusName();
 }
 
 async function rename(name: string) {
   try {
-    await workspace.move(toPath(name))
+    await workspace.move(toPath(name));
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Rename failed.'
+    error.value = e instanceof Error ? e.message : 'Rename failed.';
   }
 }
 
 function remove() {
-  if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) workspace.remove()
+  if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) workspace.remove();
 }
 
 function save(blob: Blob, filename: string) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(link.href)
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 function download() {
-  save(new Blob([draft.value], { type: 'text/markdown;charset=utf-8' }), selected.value.split('/').pop()!)
+  save(new Blob([draft.value], { type: 'text/markdown;charset=utf-8' }), selected.value.split('/').pop()!);
 }
 
 // exportAll zips this device's copy, so unsynced edits are included
 function exportAll() {
-  const zip = zipSync(Object.fromEntries(pages.value.map(p => [p.path, strToU8(p.content)])))
-  save(new Blob([zip], { type: 'application/zip' }), `notes-${new Date().toISOString().slice(0, 10)}.zip`)
+  const zip = zipSync(Object.fromEntries(pages.value.map((p) => [p.path, strToU8(p.content)])));
+  save(new Blob([zip], { type: 'application/zip' }), `notes-${new Date().toISOString().slice(0, 10)}.zip`);
 }
 
 async function reconnect(credentials: Login) {
-  if (await workspace.login(credentials)) reconnecting.value = false
+  if (await workspace.login(credentials)) reconnecting.value = false;
 }
 </script>
 
@@ -75,27 +75,11 @@ async function reconnect(credentials: Login) {
   </main>
 
   <div v-else class="notebook">
-    <PageSidebar
-      :pages="pages"
-      :selected="selected"
-      :busy="saving > 0"
-      :open="sidebarOpen"
-      @select="select"
-      @create="create"
-      @settings="settingsOpen = true"
-    />
+    <PageSidebar :pages="pages" :selected="selected" :busy="saving > 0" :open="sidebarOpen" @select="select" @create="create" @settings="settingsOpen = true" />
     <button v-if="sidebarOpen" class="scrim" aria-label="Close pages" @click="sidebarOpen = false" />
 
     <main class="pane">
-      <PageHeader
-        ref="header"
-        :path="selected"
-        :busy="saving > 0"
-        @rename="rename"
-        @download="download"
-        @remove="remove"
-        @toggle-sidebar="sidebarOpen = !sidebarOpen"
-      />
+      <PageHeader ref="header" :path="selected" :busy="saving > 0" @rename="rename" @download="download" @remove="remove" @toggle-sidebar="sidebarOpen = !sidebarOpen" />
       <Banner v-if="error" error dismissible @dismiss="error = ''">{{ error }}</Banner>
       <Banner v-if="notice" dismissible @dismiss="notice = ''">{{ notice }}</Banner>
       <Banner v-if="needsLogin">
@@ -164,10 +148,10 @@ async function reconnect(credentials: Login) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
-  padding: .25rem .75rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
   color: var(--muted);
-  font-size: .6875rem;
+  font-size: 0.6875rem;
 }
 
 .scrim {

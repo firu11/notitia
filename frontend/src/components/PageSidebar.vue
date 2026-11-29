@@ -1,46 +1,49 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { ChevronRight, FileText, Folder as FolderIcon, Plus, Settings } from '@lucide/vue'
-import { name, type LocalPage } from '../lib/pages'
-import { cycleTheme, settings, themes } from '../lib/settings'
+import { computed, reactive, ref } from 'vue';
+import { ChevronRight, FileText, Folder as FolderIcon, Plus, Settings } from '@lucide/vue';
+import { name, type LocalPage } from '../lib/pages';
+import { cycleTheme, settings, themes } from '../lib/settings';
 
-const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>()
-const emit = defineEmits<{ select: [path: string]; create: []; settings: [] }>()
-const search = ref('')
-const collapsed = reactive(new Set<string>())
+const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>();
+const emit = defineEmits<{ select: [path: string]; create: []; settings: [] }>();
+const search = ref('');
+const collapsed = reactive(new Set<string>());
 
-interface Folder { folders: Map<string, Folder>; pages: LocalPage[] }
-type Row = { depth: number; label: string } & ({ folder: string } | { page: LocalPage })
+interface Folder {
+  folders: Map<string, Folder>;
+  pages: LocalPage[];
+}
+type Row = { depth: number; label: string } & ({ folder: string } | { page: LocalPage });
 
 // rows flattens the directory tree, folders before pages; pages arrive sorted by path
 const rows = computed(() => {
-  const query = search.value.toLowerCase()
-  const root: Folder = { folders: new Map(), pages: [] }
+  const query = search.value.toLowerCase();
+  const root: Folder = { folders: new Map(), pages: [] };
   for (const page of props.pages) {
-    if (!page.path.toLowerCase().includes(query)) continue
-    let folder = root
+    if (!page.path.toLowerCase().includes(query)) continue;
+    let folder = root;
     for (const part of page.path.split('/').slice(0, -1)) {
-      if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), pages: [] })
-      folder = folder.folders.get(part)!
+      if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), pages: [] });
+      folder = folder.folders.get(part)!;
     }
-    folder.pages.push(page)
+    folder.pages.push(page);
   }
-  const rows: Row[] = []
+  const rows: Row[] = [];
   const walk = (folder: Folder, prefix: string, depth: number) => {
     for (const [label, child] of [...folder.folders].sort(([a], [b]) => a.localeCompare(b))) {
-      const path = prefix + label
-      rows.push({ depth, label, folder: path })
+      const path = prefix + label;
+      rows.push({ depth, label, folder: path });
       // searching shows every match, even inside collapsed folders
-      if (query || !collapsed.has(path)) walk(child, `${path}/`, depth + 1)
+      if (query || !collapsed.has(path)) walk(child, `${path}/`, depth + 1);
     }
-    for (const page of folder.pages) rows.push({ depth, label: name(page.path.slice(prefix.length)), page })
-  }
-  walk(root, '', 0)
-  return rows
-})
+    for (const page of folder.pages) rows.push({ depth, label: name(page.path.slice(prefix.length)), page });
+  };
+  walk(root, '', 0);
+  return rows;
+});
 
 function toggle(folder: string) {
-  if (!collapsed.delete(folder)) collapsed.add(folder)
+  if (!collapsed.delete(folder)) collapsed.add(folder);
 }
 </script>
 
@@ -95,19 +98,19 @@ function toggle(folder: string) {
   flex-direction: column;
   flex-shrink: 0;
   width: 16.25rem;
-  padding: .5rem;
+  padding: 0.5rem;
   background: var(--sidebar);
-  font-size: .8125rem;
+  font-size: 0.8125rem;
 }
 
 .tools {
   display: flex;
-  gap: .25rem;
-  margin-bottom: .875rem;
+  gap: 0.25rem;
+  margin-bottom: 0.875rem;
 }
 
 .tools input {
-  padding-inline: .5rem;
+  padding-inline: 0.5rem;
 }
 
 .page-list {
@@ -118,32 +121,32 @@ function toggle(folder: string) {
 .row {
   display: flex;
   align-items: center;
-  gap: .375rem;
+  gap: 0.375rem;
   width: 100%;
   height: auto;
-  padding: .3125rem .5rem .3125rem calc(.5rem + var(--depth) * .875rem);
-  margin: .125rem 0;
+  padding: 0.3125rem 0.5rem 0.3125rem calc(0.5rem + var(--depth) * 0.875rem);
+  margin: 0.125rem 0;
   text-align: left;
 }
 
-.page[aria-current="page"] {
+.page[aria-current='page'] {
   background: var(--control);
 }
 
 .icon,
 .chevron {
   flex-shrink: 0;
-  width: .875rem;
-  height: .875rem;
+  width: 0.875rem;
+  height: 0.875rem;
   color: var(--muted);
 }
 
 .chevron {
   margin-left: auto;
-  transition: transform .1s;
+  transition: transform 0.1s;
 }
 
-[aria-expanded="true"] .chevron {
+[aria-expanded='true'] .chevron {
   transform: rotate(90deg);
 }
 
@@ -155,8 +158,8 @@ function toggle(folder: string) {
 
 .dirty {
   flex-shrink: 0;
-  width: .25rem;
-  height: .25rem;
+  width: 0.25rem;
+  height: 0.25rem;
   margin-left: auto;
   border-radius: 50%;
   background: var(--pending);
@@ -164,8 +167,8 @@ function toggle(folder: string) {
 
 footer {
   display: flex;
-  gap: .25rem;
-  padding-top: .5rem;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
   color: var(--muted);
 }
 
@@ -173,7 +176,7 @@ footer {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
 .settings .lucide {
@@ -182,8 +185,8 @@ footer {
 }
 
 .empty {
-  padding: .5rem;
-  font-size: .75rem;
+  padding: 0.5rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 47.5rem) {
