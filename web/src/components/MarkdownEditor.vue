@@ -59,13 +59,13 @@ onBeforeUnmount(() => view?.destroy())
 
 <style scoped>
 .markdown-editor {
-  max-width: 820px;
-  margin: 12px auto 80px;
-  padding: 0 28px 0 88px;
+  max-width: 51.25rem;
+  margin: .75rem auto 5rem;
+  padding: 0 1.75rem 0 5.5rem;
 }
 
 .markdown-editor :deep(.cm-editor) {
-  font-size: 16px;
+  font-size: 1rem;
 
   &.cm-focused {
     outline: none;
@@ -128,7 +128,7 @@ onBeforeUnmount(() => view?.destroy())
   .md-strike { text-decoration: line-through; }
 
   .md-inline-code {
-    border-radius: 2px;
+    border-radius: .125rem;
     background: #ffffff08;
   }
 
@@ -139,7 +139,7 @@ onBeforeUnmount(() => view?.destroy())
   .md-link {
     color: var(--accent);
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: .1875rem;
     cursor: pointer;
   }
 
@@ -168,12 +168,12 @@ onBeforeUnmount(() => view?.destroy())
 
   /* same width as the "[ ]" it replaces */
   .md-checkbox {
-    margin-inline: calc((3ch - 14px) / 2);
+    margin-inline: calc((3ch - .875rem) / 2);
   }
 
   .md-image {
     max-width: 100%;
-    max-height: 500px;
+    max-height: 31.25rem;
     object-fit: contain;
     vertical-align: middle;
   }
@@ -183,14 +183,14 @@ onBeforeUnmount(() => view?.destroy())
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .markdown-editor {
-    margin-top: 12px;
-    padding: 0 16px 0 72px;
+    margin-top: .75rem;
+    padding: 0 1rem 0 4.5rem;
   }
 
   .markdown-editor :deep(.cm-editor) {
-    font-size: 15px;
+    font-size: .9375rem;
   }
 }
 </style>

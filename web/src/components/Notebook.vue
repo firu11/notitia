@@ -115,12 +115,12 @@ async function reconnect(credentials: Login) {
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  padding: 24px;
+  padding: 1.5rem;
 }
 
 .login-error {
-  max-width: 380px;
-  margin-bottom: 16px;
+  max-width: 23.75rem;
+  margin-bottom: 1rem;
 }
 
 .notebook {
@@ -141,26 +141,26 @@ async function reconnect(credentials: Login) {
 }
 
 .empty {
-  max-width: 820px;
+  max-width: 51.25rem;
   margin: 12vh auto 0;
-  padding: 0 28px 0 88px;
+  padding: 0 1.75rem 0 5.5rem;
 }
 
 .statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 4px 12px;
+  gap: .5rem;
+  padding: .25rem .75rem;
   color: var(--muted);
-  font-size: 11px;
+  font-size: .6875rem;
 }
 
 .scrim {
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .scrim {
     display: block;
     position: fixed;
@@ -178,7 +178,7 @@ async function reconnect(credentials: Login) {
   }
 
   .empty {
-    padding: 0 24px;
+    padding: 0 1.5rem;
   }
 }
 </style>

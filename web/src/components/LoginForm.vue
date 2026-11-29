@@ -29,12 +29,12 @@ function submit() {
 
 <style scoped>
 .login-panel {
-  width: min(100%, 380px);
-  padding: 24px;
+  width: min(100%, 23.75rem);
+  padding: 1.5rem;
 }
 
 form {
-  margin: 24px 0;
+  margin: 1.5rem 0;
 }
 
 button {

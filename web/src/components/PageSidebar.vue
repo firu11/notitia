@@ -91,20 +91,20 @@ function toggle(folder: string) {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 260px;
-  padding: 8px;
+  width: 16.25rem;
+  padding: .5rem;
   background: var(--sidebar);
-  font-size: 13px;
+  font-size: .8125rem;
 }
 
 .tools {
   display: flex;
-  gap: 4px;
-  margin-bottom: 14px;
+  gap: .25rem;
+  margin-bottom: .875rem;
 }
 
 .tools input {
-  padding-inline: 8px;
+  padding-inline: .5rem;
 }
 
 .page-list {
@@ -115,11 +115,11 @@ function toggle(folder: string) {
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: .375rem;
   width: 100%;
   height: auto;
-  padding: 5px 8px 5px calc(8px + var(--depth) * 14px);
-  margin: 2px 0;
+  padding: .3125rem .5rem .3125rem calc(.5rem + var(--depth) * .875rem);
+  margin: .125rem 0;
   text-align: left;
 }
 
@@ -130,8 +130,8 @@ function toggle(folder: string) {
 .icon,
 .chevron {
   flex-shrink: 0;
-  width: 14px;
-  height: 14px;
+  width: .875rem;
+  height: .875rem;
   color: var(--muted);
 }
 
@@ -152,8 +152,8 @@ function toggle(folder: string) {
 
 .dirty {
   flex-shrink: 0;
-  width: 4px;
-  height: 4px;
+  width: .25rem;
+  height: .25rem;
   margin-left: auto;
   border-radius: 50%;
   background: #c3ab7e;
@@ -162,17 +162,17 @@ function toggle(folder: string) {
 footer {
   display: flex;
   justify-content: center;
-  gap: 4px;
-  padding-top: 8px;
+  gap: .25rem;
+  padding-top: .5rem;
   color: var(--muted);
 }
 
 .empty {
-  padding: 8px;
-  font-size: 12px;
+  padding: .5rem;
+  font-size: .75rem;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;

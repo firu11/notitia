@@ -52,21 +52,21 @@ defineExpose({
 .page-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: .5rem;
   width: 100%;
-  max-width: 820px;
-  min-height: 58px;
+  max-width: 51.25rem;
+  min-height: 3.625rem;
   margin: 0 auto;
-  padding: 12px 28px 12px 88px;
+  padding: .75rem 1.75rem .75rem 5.5rem;
 }
 
 .filename {
   flex: 1;
   padding-inline: 0;
   font-family: var(--mono);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
-  height: 40px;
+  height: 2.5rem;
 
   &:hover, &:focus {
     background: transparent;
@@ -81,9 +81,9 @@ defineExpose({
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .page-header {
-    padding: 10px 16px;
+    padding: .625rem 1rem;
   }
 
   .menu {

@@ -24,7 +24,7 @@ watch(open, value => {
 
 <style scoped>
 dialog {
-  width: min(380px, calc(100vw - 32px));
+  width: min(23.75rem, calc(100vw - 2rem));
   padding: 0;
   border: 1px solid var(--line);
   background: var(--background);

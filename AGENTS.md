@@ -75,6 +75,10 @@ notes are ordinary Markdown files, not database records.
   immediate deferred closes, `gofmt`, and focused tests.
 - Frontend code uses Vue Composition API, `<script setup lang="ts">`, typed
   props/events, and small focused components.
+- Size CSS with `rem` (relative to the browser's 16px default; do not set a
+  root font size). Use `em` only for sizes that should follow the local font,
+  such as heading spacing. Keep `px` only for hairlines: 1px borders,
+  outlines, and the 1px pressed-button offset.
 - Keep filesystem confinement, authentication, encryption, atomic writes, and
   conflict checks. Simplicity is not permission to remove data safety.
 - Do not overwrite user notes, `.env`, or unrelated user changes.
