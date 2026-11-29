@@ -1,108 +1,76 @@
 # Notes
+A self-hosted, single-user Markdown notebook that works offline.
 
-A small, single-user notebook. Go serves a Vue 3 + TypeScript app. Notes are
-ordinary UTF-8 `.md` files in the mounted directory. No database server.
+Notes are plain `.md` files in a directory you own. No database, no proprietary format. Edit them in the browser, offline or online, or with any other tool.
 
-## Deploy
+## Features
+- **Plain files.** The mounted directory is the source of truth. Folders are
+  optional and nest like a normal filesystem.
+- **Live preview editor.** CodeMirror 6 keeps Markdown rendered while you type;
+  the active line reveals its syntax.
+- **Offline first.** An encrypted copy lives in the browser and syncs when you
+  reconnect.
+- **No silent data loss.** Saves are atomic and revision-checked. Conflicts keep
+  both versions.
+- **Small.** One Go binary, one account, one Docker image.
 
-Deployed with [Haloy](https://haloy.dev). `haloy.yaml` builds the `Dockerfile`,
-serves it over HTTPS, and mounts the notes directory at `/data`. The username
-and password come from the SOPS-encrypted `secrets.yaml`.
-
+## Quick start
 ```sh
-sops secrets.yaml   # edit username and password (at least 12 characters)
-haloy deploy
+docker build -t notes .
+docker run -d -p 8080:8080 \
+  -v "$PWD/notes:/data" \
+  -e NOTES_USERNAME=you \
+  -e NOTES_PASSWORD='a-long-password' \
+  notes
 ```
 
-Offline storage and service workers require HTTPS, except on localhost.
+Serve it behind HTTPS: offline storage and service workers require a secure context. 
+For plain-HTTP testing on localhost, set `NOTES_SECURE_COOKIE=false`.
 
-Back up the mounted directory. Browser storage is a cache, not a backup.
-
-## Usage
-
-- Click **+** to create `new-note` immediately. Its name is selected at the top:
-  type to rename it, or press Enter to keep it. Existing names get a numeric suffix.
-- Edit the filename at the top to rename or move a page. Press Enter or leave
-  the field to save; Escape cancels. The `.md` extension is hidden and fixed.
-  Directories are created automatically.
-- Edits save to encrypted browser storage first, then sync to disk.
-- Reconnecting syncs pending edits. Conflicts keep both versions, with your
-  changes in a separately named conflict file.
-- The **⋯** menu contains Download and Delete. Download exports the current
-  editor text, including when offline.
-- **Sign out & forget device** removes the local notebook and key. Pending
-  edits must be synced first. Sessions also expire when the server restarts;
-  cached notes remain available until you forget the device.
-
-The default UI is dark, with a compact sidebar and centered editor. CodeMirror 6
-keeps Markdown formatting rendered while editing; the active line reveals red
-syntax markers. Heading hashes stay in a fixed gutter at the heading's font
-size. Ctrl/Cmd click opens rendered links.
-
-This uses the same editor foundation as SilverBullet, **not its complete editor
-implementation**. Full SilverBullet parity, rich table rendering, wiki links,
-and its extensions are not implemented.
-
-## Offline security
-
-IndexedDB stores an AES-256-GCM-encrypted notebook, including page paths, with a
-fresh nonce per save. A non-extractable Web Crypto key is stored alongside it to
-remember this device. Someone who can use your browser profile can still read
-the notes. This is **not** protection against malicious same-origin JavaScript,
-browser-profile access, or a compromised server.
-
-The service worker caches only application assets, never API responses. External
-images are loaded directly and are not cached for offline use. Your server-side
-Markdown files are intentionally **not encrypted**.
-
-Use a current browser with IndexedDB, Web Crypto, and Web Locks. Private browsing,
-quota limits, or clearing site data can remove offline notes. The app requests
-persistent storage, but browsers may refuse.
+**Back up the mounted directory.**
 
 ## Configuration
+| Variable              | Default | Description                                   |
+| --------------------- | ------- | --------------------------------------------- |
+| `NOTES_USERNAME`      | —       | Required                                      |
+| `NOTES_PASSWORD`      | —       | Required, at least 12 characters              |
+| `NOTES_ADDR`          | `:8080` | Listen address                                |
+| `NOTES_DATA_DIR`      | `/data` | Notes directory                               |
+| `NOTES_WEB_DIR`       | `/web`  | Built frontend                                |
+| `NOTES_SECURE_COOKIE` | `true`  | Set `false` only for local HTTP               |
+| `NOTES_PRODUCTION`    | `true`  | JSON logs; `false` switches to text logs      |
 
-Environment variables use `github.com/kelseyhightower/envconfig`. Defaults
-match the Docker image; `make dev` overrides them for local development.
+## Security
+- The browser copy is encrypted with AES-256-GCM in IndexedDB, using a non-extractable Web Crypto key so the device is remembered offline.
+- Anyone with access to your browser profile can still read your notes. This does not protect against malicious same-origin scripts or a compromised server.
+- Files on the server are **not** encrypted.
+- The service worker caches only app assets, never API responses.
 
-| Variable | Default |
-| --- | --- |
-| `NOTES_PRODUCTION` | `true`; JSON logs, text logs when `false` |
-| `NOTES_ADDR` | `:8080` |
-| `NOTES_DATA_DIR` | `/data` |
-| `NOTES_WEB_DIR` | `/web`; built frontend |
-| `NOTES_USERNAME` | Required |
-| `NOTES_PASSWORD` | Required; at least 12 characters |
-| `NOTES_SECURE_COOKIE` | `true`; disable only for local HTTP |
+Requires a current browser with IndexedDB, Web Crypto, and Web Locks. Private
+browsing, storage quotas, or clearing site data can remove offline notes.
 
 ## Development
-
-Requires Go 1.26+ and Node 24 LTS.
+Requires Go 1.27+ and Node 24.
 
 ```sh
 (cd frontend && npm ci)
-export NOTES_USERNAME=you NOTES_PASSWORD=your-long-password
-make dev
+export NOTES_USERNAME=you NOTES_PASSWORD=a-long-password
+make dev    # Vite on http://localhost:5173, proxying /api to Go on :8080
+make types  # regenerate TypeScript wire types after changing backend/internal/api
+make test   # type-check, build, and run Go race tests
 ```
 
-`make dev` runs the Go server and Vite with hot reload at
-http://localhost:5173, proxying `/api` to port 8080. Restart it after Go
-changes. Offline shell caching is production-build only.
+Restart `make dev` after Go changes. Offline caching works only in production builds.
 
-```sh
-make types                         # tygo: Go wire types → TypeScript
-make test                          # type-check, build, Go race checks
+```text
+backend/cmd/notes/        server entry point
+backend/internal/         api types, config, logging, HTTP server, file store
+frontend/src/             Vue 3 + TypeScript UI, CodeMirror editor, offline sync
 ```
 
-`backend/` is the Go module: `cmd/notes` starts the server. `internal/config`,
-`internal/server`, and `internal/store` own configuration, HTTP/authentication,
-and confined filesystem access. `internal/api` contains the shared wire types.
-`frontend/` contains the UI; Go serves its build from `NOTES_WEB_DIR`.
+## Acknowledgements
+Big thanks to [SilverBullet](https://github.com/silverbulletmd/silverbullet). 
+I love how writing feels in it, and this project started because I wanted that same editor. 
+But I wanted plain docs, not a wiki: just files and folders. So I built my own.
 
-## Deliberate limits
-
-One server process, one account, 4 MiB per note. Sync scans the notebook and
-encrypts one local snapshot; this is intended for small personal notebooks, not
-huge document archives. Saves use revision checks and atomic renames. Edits made
-externally are detected on sync, but external tools must not race a server write
-between its revision check and rename. Move is a copy followed by a delete;
-interrupted sync may temporarily leave both files. Delete has no trash or undo.
+If you want wiki links, queries, and a notebook you can script, use SilverBullet. It's great.
