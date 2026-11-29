@@ -14,7 +14,6 @@ import (
 	"notes/internal/logging"
 	"notes/internal/server"
 	"notes/internal/store"
-	"notes/web"
 )
 
 func main() {
@@ -35,7 +34,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           logging.AccessLog(server.New(cfg, notes, web.Assets())),
+		Handler:           logging.AccessLog(server.New(cfg, notes, os.DirFS(cfg.WebDir))),
 		ReadHeaderTimeout: 5 * time.Second, // limits slow-header attacks
 		IdleTimeout:       time.Minute,     // closes unused keep-alive connections
 	}

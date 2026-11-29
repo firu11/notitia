@@ -1,5 +1,7 @@
-node_modules/
-web/dist/
-data/
 .env
-/notes
+node_modules/
+data/
+.DS_Store
+
+frontend/dist/
+/backend/.bin/

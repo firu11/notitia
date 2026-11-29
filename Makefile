@@ -1,14 +1,17 @@
 .PHONY: build test types dev
 
 build:
-	cd web && npm ci && npm run build
-	go build -o notes ./cmd/notes
+	cd frontend && npm ci && npm run build
+	cd backend && go build -o ./bin/notes ./cmd/notes
 
 test: build
-	go test -race ./...
+	cd backend && go test -race ./...
 
 types:
-	go tool tygo generate
+	cd backend && go tool tygo generate
 
+# Vite serves the frontend with hot reload and proxies /api to Go
 dev:
-	NOTES_SECURE_COOKIE=false go run ./cmd/notes
+	trap 'kill 0' INT TERM EXIT; \
+	(cd backend && NOTES_DATA_DIR=../data NOTES_SECURE_COOKIE=false go run ./cmd/notes) & \
+	cd frontend && npm run dev

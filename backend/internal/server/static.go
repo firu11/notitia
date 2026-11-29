@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// static serves the embedded frontend and falls back to index.html for client routes
+// static serves the built frontend and falls back to index.html for client routes
 func static(assets fs.FS) http.Handler {
 	files := http.FileServerFS(assets)
 

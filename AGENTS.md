@@ -1,6 +1,6 @@
 # Notes
 
-A small, single-user, self-hosted Markdown notebook. Go serves an embedded
+A small, single-user, self-hosted Markdown notebook. Go serves a built
 Vue 3 + TypeScript frontend. The mounted filesystem is the source of truth:
 notes are ordinary Markdown files, not database records.
 
@@ -86,21 +86,22 @@ notes are ordinary Markdown files, not database records.
 ## Structure
 
 ```text
-cmd/notes/           Startup and graceful shutdown
-internal/api/       Go wire types; source for tygo
-internal/config/    Environment configuration
-internal/logging/   Logger and HTTP access log
-internal/server/    HTTP API, authentication, embedded asset serving
-internal/store/     Confined Markdown filesystem and revision checks
-web/src/components/ Vue UI and CodeMirror host
-web/src/editor/     Markdown live-preview decorations
-web/src/composables/ Workspace state and actions
-web/src/lib/        Encrypted IndexedDB storage, HTTP, page paths, synchronization
-web/src/api/        Generated TypeScript wire types; do not edit by hand
-web/embed.go        Embeds the compiled frontend
+backend/cmd/notes/         Startup and graceful shutdown
+backend/internal/api/      Go wire types; source for tygo
+backend/internal/config/   Environment configuration
+backend/internal/logging/  Logger and HTTP access log
+backend/internal/server/   HTTP API, authentication, built frontend serving
+backend/internal/store/    Confined Markdown filesystem and revision checks
+frontend/src/components/   Vue UI and CodeMirror host
+frontend/src/editor/       Markdown live-preview decorations
+frontend/src/composables/  Workspace state and actions
+frontend/src/lib/          Encrypted IndexedDB storage, HTTP, page paths, synchronization
+frontend/src/api/          Generated TypeScript wire types; do not edit by hand
 ```
 
 ## Checks
+
+- `make dev` runs Vite with hot reload, proxying `/api` to the Go server.
 
 - `make types` after changing API types.
 - `gofmt` after changing Go files.

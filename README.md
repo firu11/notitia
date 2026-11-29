@@ -71,6 +71,7 @@ Environment variables use `github.com/kelseyhightower/envconfig`.
 | `NOTES_PRODUCTION` | `false`; JSON logs when `true` (set in the Docker image) |
 | `NOTES_ADDR` | `:8080` |
 | `NOTES_DATA_DIR` | `./data` |
+| `NOTES_WEB_DIR` | `../frontend/dist`; built frontend (`/web` in the Docker image) |
 | `NOTES_USERNAME` | Required |
 | `NOTES_PASSWORD` | Required; at least 12 characters |
 | `NOTES_SECURE_COOKIE` | `true`; disable only for local HTTP |
@@ -80,22 +81,24 @@ Environment variables use `github.com/kelseyhightower/envconfig`.
 Requires Go 1.26+ and Node 24 LTS.
 
 ```sh
-make build
+(cd frontend && npm ci)
 export NOTES_USERNAME=you NOTES_PASSWORD=your-long-password
 make dev
 ```
 
-For frontend hot reload, run `npm run dev` in `web/` alongside the Go server.
-Vite proxies `/api` to port 8080. Offline shell caching is production-build only.
+`make dev` runs the Go server and Vite with hot reload at
+http://localhost:5173, proxying `/api` to port 8080. Restart it after Go
+changes. Offline shell caching is production-build only.
 
 ```sh
 make types                         # tygo: Go wire types → TypeScript
 make test                          # type-check, build, Go race checks
 ```
 
-`cmd/notes` starts the server. `internal/config`, `internal/server`, and
-`internal/store` own configuration, HTTP/authentication, and confined filesystem
-access. `internal/api` contains the shared wire types. `web/` contains the embedded UI.
+`backend/` is the Go module: `cmd/notes` starts the server. `internal/config`,
+`internal/server`, and `internal/store` own configuration, HTTP/authentication,
+and confined filesystem access. `internal/api` contains the shared wire types.
+`frontend/` contains the UI; Go serves its build from `NOTES_WEB_DIR`.
 
 ## Deliberate limits
 

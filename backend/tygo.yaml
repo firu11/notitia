@@ -1,0 +1,3 @@
+packages:
+  - path: notes/internal/api
+    output_path: ../frontend/src/api/types.ts
