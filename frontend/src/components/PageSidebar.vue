@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
-import { ChevronRight, FileText, Folder as FolderIcon, Plus, RefreshCw, Settings } from '@lucide/vue';
+import { computed, reactive, ref, watchEffect } from 'vue';
+import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Plus, RefreshCw, Settings } from '@lucide/vue';
 import { name, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
 
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean; status: string; pending: number; syncing: boolean }>();
 const emit = defineEmits<{ select: [path: string]; create: []; sync: []; settings: [] }>();
 const search = ref('');
-const collapsed = reactive(new Set<string>());
+// collapsed folders belong to this browser, like settings
+const collapsed = reactive(new Set<string>(JSON.parse(localStorage.getItem('collapsed') ?? '[]')));
+watchEffect(() => localStorage.setItem('collapsed', JSON.stringify([...collapsed])));
 
 interface Folder {
   folders: Map<string, Folder>;
@@ -65,7 +67,8 @@ function toggle(folder: string) {
           :title="row.folder"
           @click="toggle(row.folder)"
         >
-          <FolderIcon class="icon" aria-hidden="true" />
+          <FolderOpen v-if="search || !collapsed.has(row.folder)" class="icon" aria-hidden="true" />
+          <FolderIcon v-else class="icon" aria-hidden="true" />
           <span class="label">{{ row.label }}/</span>
           <ChevronRight class="chevron" aria-hidden="true" />
         </button>
@@ -78,7 +81,8 @@ function toggle(folder: string) {
           :title="row.page.path"
           @click="emit('select', row.page.path)"
         >
-          <FileText class="icon" aria-hidden="true" />
+          <FileText v-if="row.page.content.trim()" class="icon" aria-hidden="true" />
+          <File v-else class="icon" aria-hidden="true" />
           <span class="label">{{ row.label }}</span>
           <span v-if="row.page.dirty" class="dirty" aria-label="Pending sync" />
         </button>
