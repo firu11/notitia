@@ -1,12 +1,6 @@
-frontend/node_modules
-frontend/dist
-data
+.git/
+data/
 .env
-.git
-test-results
-playwright-report
-.test-data
-notes
-backend/notes
-**/test-results
-**/playwright-report
+
+frontend/node_modules/
+frontend/dist/
