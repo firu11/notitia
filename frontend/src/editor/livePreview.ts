@@ -76,6 +76,7 @@ const codeLine = Decoration.line({ class: 'md-code-line' });
 const codeFirstLine = Decoration.line({ class: 'md-code-line md-code-first' });
 const codeLastLine = Decoration.line({ class: 'md-code-line md-code-last' });
 const codeOnlyLine = Decoration.line({ class: 'md-code-line md-code-first md-code-last' });
+const taskCheck = Decoration.mark({ class: 'md-task-check' });
 const underline = Decoration.mark({ class: 'md-underline' });
 const ruleLine = Decoration.line({ class: 'md-rule-line' });
 const headingLines = [1, 2, 3, 4, 5, 6].map((level) => Decoration.line({ class: `md-heading md-h${level}` }));
@@ -147,10 +148,17 @@ function decorations(state: EditorState): DecorationSet {
           if (!current && /^[-+*]$/.test(doc.sliceString(from, to))) add(bullet, from, to);
           else add(current ? activeListMarker : listMarker, from, to);
           return;
-        case 'TaskMarker':
-          if (current) markup(from, to);
-          else add(Decoration.replace({ widget: new Checkbox(doc.sliceString(from, to) !== '[ ]', from) }), from, to);
+        case 'TaskMarker': {
+          const checked = doc.sliceString(from, to) !== '[ ]';
+          if (!current) add(Decoration.replace({ widget: new Checkbox(checked, from) }), from, to);
+          else if (!checked) markup(from, to);
+          else {
+            add(syntax, from, from + 1);
+            add(taskCheck, from + 1, to - 1);
+            add(syntax, to - 1, to);
+          }
           return;
+        }
         case 'HorizontalRule':
           add(ruleLine, doc.lineAt(from).from);
           markup(from, to);

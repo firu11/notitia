@@ -257,6 +257,10 @@ defineExpose({ focus: () => view?.focus() });
     text-decoration: none;
   }
 
+  .md-task-check {
+    color: var(--accent);
+  }
+
   /* same width as the "[ ]" it replaces */
   .md-checkbox {
     margin-inline: calc((3ch - 0.875rem) / 2);
