@@ -4,7 +4,7 @@ import { Download, Menu, Trash2 } from '@lucide/vue';
 import { name } from '../lib/pages';
 
 const props = defineProps<{ path: string; busy: boolean }>();
-const emit = defineEmits<{ rename: [name: string]; download: []; remove: []; toggleSidebar: [] }>();
+const emit = defineEmits<{ rename: [name: string]; download: []; remove: []; toggleSidebar: []; done: [] }>();
 const filename = ref('');
 const input = useTemplateRef('input');
 
@@ -15,6 +15,11 @@ watch(() => props.path, reset, { immediate: true });
 
 function rename() {
   if (filename.value !== name(props.path)) emit('rename', filename.value);
+}
+
+function done() {
+  input.value?.blur();
+  emit('done');
 }
 
 function cancel() {
@@ -34,7 +39,7 @@ defineExpose({
   <header class="page-header">
     <button class="icon-button quiet menu" aria-label="Toggle pages" @click="emit('toggleSidebar')"><Menu aria-hidden="true" /></button>
     <template v-if="path">
-      <input ref="input" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter="input?.blur()" @keydown.esc="cancel" />
+      <input ref="input" v-model="filename" class="filename quiet" aria-label="Filename" spellcheck="false" @blur="rename" @keydown.enter.prevent="done" @keydown.esc="cancel" />
       <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
       <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
     </template>

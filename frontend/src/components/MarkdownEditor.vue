@@ -63,6 +63,8 @@ watch(
 );
 
 onBeforeUnmount(() => view?.destroy());
+
+defineExpose({ focus: () => view?.focus() });
 </script>
 
 <template>

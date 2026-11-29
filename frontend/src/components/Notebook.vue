@@ -18,6 +18,8 @@ const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
 const header = useTemplateRef('header');
+const editor = useTemplateRef('editor');
+let renaming = Promise.resolve();
 
 function select(path: string) {
   workspace.open(path);
@@ -31,12 +33,17 @@ async function create() {
   header.value?.focusName();
 }
 
-async function rename(name: string) {
-  try {
-    await workspace.move(toPath(name));
-  } catch (e) {
+function rename(name: string) {
+  renaming = workspace.move(toPath(name)).catch((e) => {
     error.value = e instanceof Error ? e.message : 'Rename failed.';
-  }
+  });
+}
+
+// a rename remounts the editor, so wait for it before focusing
+async function focusEditor() {
+  await renaming;
+  await nextTick();
+  editor.value?.focus();
 }
 
 function remove() {
@@ -79,7 +86,7 @@ async function reconnect(credentials: Login) {
     <button v-if="sidebarOpen" class="scrim" aria-label="Close pages" @click="sidebarOpen = false" />
 
     <main class="pane">
-      <PageHeader ref="header" :path="selected" :busy="saving > 0" @rename="rename" @download="download" @remove="remove" @toggle-sidebar="sidebarOpen = !sidebarOpen" />
+      <PageHeader ref="header" :path="selected" :busy="saving > 0" @rename="rename" @download="download" @remove="remove" @toggle-sidebar="sidebarOpen = !sidebarOpen" @done="focusEditor" />
       <Banner v-if="error" error dismissible @dismiss="error = ''">{{ error }}</Banner>
       <Banner v-if="notice" dismissible @dismiss="notice = ''">{{ notice }}</Banner>
       <Banner v-if="needsLogin">
@@ -88,7 +95,7 @@ async function reconnect(credentials: Login) {
       </Banner>
 
       <div class="scroll">
-        <MarkdownEditor v-if="selected" :key="selected" :content="draft" @change="workspace.edit" />
+        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="draft" @change="workspace.edit" />
         <section v-else class="empty">
           <p>No page selected.</p>
           <button @click="create">Create your first page</button>
