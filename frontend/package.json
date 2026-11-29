@@ -16,6 +16,7 @@
     "@codemirror/view": "^6.36.5",
     "@lezer/highlight": "^1.2.5",
     "@lucide/vue": "^1.82.0",
+    "fflate": "^0.8.3",
     "idb": "^8.0.3",
     "vue": "^3.5.13"
   },

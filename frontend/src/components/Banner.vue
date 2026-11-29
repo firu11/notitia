@@ -15,14 +15,14 @@ const emit = defineEmits<{ dismiss: [] }>()
 <style scoped>
 .banner {
   padding: .625rem 1.125rem;
-  background: #2a3039;
+  background: var(--info);
   color: var(--accent);
   font-size: .8125rem;
   line-height: 1.6;
 }
 
 .error {
-  background: #39282b;
-  color: #edb1b1;
+  background: var(--danger-background);
+  color: var(--danger);
 }
 </style>

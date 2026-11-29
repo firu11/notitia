@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { ChevronRight, FileText, Folder as FolderIcon, LogOut, Plus, Settings } from '@lucide/vue'
+import { ChevronRight, FileText, Folder as FolderIcon, Plus, Settings } from '@lucide/vue'
 import { name, type LocalPage } from '../lib/pages'
+import { cycleTheme, settings, themes } from '../lib/settings'
 
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>()
-const emit = defineEmits<{ select: [path: string]; create: []; forget: [] }>()
+const emit = defineEmits<{ select: [path: string]; create: []; settings: [] }>()
 const search = ref('')
 const collapsed = reactive(new Set<string>())
 
@@ -80,8 +81,10 @@ function toggle(folder: string) {
       <p v-if="!rows.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
     </nav>
     <footer>
-      <button class="icon-button quiet" aria-label="Settings" title="Settings"><Settings aria-hidden="true" /></button>
-      <button class="icon-button quiet" aria-label="Sign out &amp; forget device" title="Sign out &amp; forget device" @click="emit('forget')"><LogOut aria-hidden="true" /></button>
+      <button class="settings quiet" @click="emit('settings')"><Settings aria-hidden="true" />Settings</button>
+      <button class="icon-button quiet" :aria-label="`Theme: ${settings.theme}`" :title="`Theme: ${settings.theme}`" @click="cycleTheme">
+        <component :is="themes[settings.theme as keyof typeof themes]" aria-hidden="true" />
+      </button>
     </footer>
   </aside>
 </template>
@@ -156,15 +159,26 @@ function toggle(folder: string) {
   height: .25rem;
   margin-left: auto;
   border-radius: 50%;
-  background: #c3ab7e;
+  background: var(--pending);
 }
 
 footer {
   display: flex;
-  justify-content: center;
   gap: .25rem;
   padding-top: .5rem;
   color: var(--muted);
+}
+
+.settings {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: .5rem;
+}
+
+.settings .lucide {
+  width: 1rem;
+  height: 1rem;
 }
 
 .empty {

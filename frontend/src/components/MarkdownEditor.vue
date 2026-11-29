@@ -5,21 +5,25 @@ import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-mar
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
 import { EditorView, drawSelection, keymap } from '@codemirror/view'
+import { Compartment } from '@codemirror/state'
 import { tags } from '@lezer/highlight'
 import { livePreview } from '../editor/livePreview'
+import { settings } from '../lib/settings'
 
 const props = defineProps<{ content: string }>()
 const emit = defineEmits<{ change: [content: string] }>()
 const host = useTemplateRef('host')
 let view: EditorView | undefined
 let applyingProps = false
+const spellcheck = new Compartment()
+const attributes = () => EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: String(settings.spellcheck) })
 
 const highlight = HighlightStyle.define([
-  { tag: tags.keyword, color: '#c9a1df' },
-  { tag: tags.string, color: '#a8c29f' },
-  { tag: [tags.number, tags.bool], color: '#d1b58d' },
-  { tag: tags.comment, color: '#92969f' },
-  { tag: [tags.function(tags.variableName), tags.typeName], color: '#b6c8de' },
+  { tag: tags.keyword, color: 'var(--keyword)' },
+  { tag: tags.string, color: 'var(--string)' },
+  { tag: [tags.number, tags.bool], color: 'var(--number)' },
+  { tag: tags.comment, color: 'var(--muted)' },
+  { tag: [tags.function(tags.variableName), tags.typeName], color: 'var(--accent)' },
 ])
 
 onMounted(() => {
@@ -35,7 +39,7 @@ onMounted(() => {
       syntaxHighlighting(highlight),
       keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
-      EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: 'true' }),
+      spellcheck.of(attributes()),
       EditorView.updateListener.of(update => {
         if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString())
       }),
@@ -50,6 +54,8 @@ watch(() => props.content, content => {
   applyingProps = false
 })
 
+watch(() => settings.spellcheck, () => view?.dispatch({ effects: spellcheck.reconfigure(attributes()) }))
+
 onBeforeUnmount(() => view?.destroy())
 </script>
 
@@ -59,7 +65,7 @@ onBeforeUnmount(() => view?.destroy())
 
 <style scoped>
 .markdown-editor {
-  max-width: 51.25rem;
+  max-width: var(--editor-width);
   margin: .75rem auto 5rem;
   padding: 0 1.75rem 0 5.5rem;
 }
@@ -88,7 +94,7 @@ onBeforeUnmount(() => view?.destroy())
   }
 
   .cm-selectionBackground {
-    background: #404752 !important;
+    background: var(--selection) !important;
   }
 
   .cm-cursor {
@@ -118,7 +124,7 @@ onBeforeUnmount(() => view?.destroy())
     position: absolute;
     right: 100%;
     top: .65em;
-    color: var(--muted);
+    color: var(--syntax);
     white-space: pre;
   }
 
@@ -129,11 +135,11 @@ onBeforeUnmount(() => view?.destroy())
 
   .md-inline-code {
     border-radius: .125rem;
-    background: #ffffff08;
+    background: var(--code);
   }
 
   .md-code-line {
-    background: #ffffff05;
+    background: var(--code);
   }
 
   .md-link {
@@ -151,7 +157,7 @@ onBeforeUnmount(() => view?.destroy())
   .md-bullet, .md-list-marker {
     display: inline-block;
     min-width: 1ch;
-    color: var(--muted);
+    color: var(--syntax);
     text-align: center;
   }
 

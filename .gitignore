@@ -4,4 +4,4 @@ data/
 .DS_Store
 
 frontend/dist/
-/backend/.bin/
+/backend/bin/

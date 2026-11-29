@@ -22,16 +22,3 @@ watch(open, value => {
   </dialog>
 </template>
 
-<style scoped>
-dialog {
-  width: min(23.75rem, calc(100vw - 2rem));
-  padding: 0;
-  border: 1px solid var(--line);
-  background: var(--background);
-  color: var(--ink);
-}
-
-dialog::backdrop {
-  background: #0008;
-}
-</style>

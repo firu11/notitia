@@ -54,7 +54,7 @@ defineExpose({
   align-items: center;
   gap: .5rem;
   width: 100%;
-  max-width: 51.25rem;
+  max-width: var(--editor-width);
   min-height: 3.625rem;
   margin: 0 auto;
   padding: .75rem 1.75rem .75rem 5.5rem;
@@ -74,7 +74,7 @@ defineExpose({
 }
 
 .delete {
-  color: var(--syntax);
+  color: var(--red);
 }
 
 .menu {

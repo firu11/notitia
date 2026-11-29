@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
+import { strToU8, zipSync } from 'fflate'
 import type { Login } from '../api/types'
 import { useWorkspace } from '../composables/useWorkspace'
 import { toPath } from '../lib/pages'
@@ -8,12 +9,14 @@ import LoginForm from './LoginForm.vue'
 import MarkdownEditor from './MarkdownEditor.vue'
 import PageHeader from './PageHeader.vue'
 import PageSidebar from './PageSidebar.vue'
+import SettingsDialog from './SettingsDialog.vue'
 import SignInDialog from './SignInDialog.vue'
 
 const workspace = useWorkspace()
 const { screen, pages, selected, draft, saving, pending, status, error, notice, needsLogin, signingIn } = workspace
 const sidebarOpen = ref(false)
 const reconnecting = ref(false)
+const settingsOpen = ref(false)
 const header = useTemplateRef('header')
 
 function select(path: string) {
@@ -40,12 +43,22 @@ function remove() {
   if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) workspace.remove()
 }
 
-function download() {
+function save(blob: Blob, filename: string) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([draft.value], { type: 'text/markdown;charset=utf-8' }))
-  link.download = selected.value.split('/').pop()!
+  link.href = URL.createObjectURL(blob)
+  link.download = filename
   link.click()
   URL.revokeObjectURL(link.href)
+}
+
+function download() {
+  save(new Blob([draft.value], { type: 'text/markdown;charset=utf-8' }), selected.value.split('/').pop()!)
+}
+
+// exportAll zips this device's copy, so unsynced edits are included
+function exportAll() {
+  const zip = zipSync(Object.fromEntries(pages.value.map(p => [p.path, strToU8(p.content)])))
+  save(new Blob([zip], { type: 'application/zip' }), `notes-${new Date().toISOString().slice(0, 10)}.zip`)
 }
 
 async function reconnect(credentials: Login) {
@@ -69,7 +82,7 @@ async function reconnect(credentials: Login) {
       :open="sidebarOpen"
       @select="select"
       @create="create"
-      @forget="workspace.forget"
+      @settings="settingsOpen = true"
     />
     <button v-if="sidebarOpen" class="scrim" aria-label="Close pages" @click="sidebarOpen = false" />
 
@@ -105,6 +118,7 @@ async function reconnect(credentials: Login) {
     </main>
 
     <SignInDialog v-model:open="reconnecting" :busy="signingIn" :error="error" @login="reconnect" />
+    <SettingsDialog v-model:open="settingsOpen" :pending="pending" @export="exportAll" @forget="workspace.forget" />
   </div>
 </template>
 
@@ -141,7 +155,7 @@ async function reconnect(credentials: Login) {
 }
 
 .empty {
-  max-width: 51.25rem;
+  max-width: var(--editor-width);
   margin: 12vh auto 0;
   padding: 0 1.75rem 0 5.5rem;
 }

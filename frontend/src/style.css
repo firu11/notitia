@@ -2,16 +2,65 @@
   color-scheme: dark;
   color: var(--ink);
   background: var(--background);
-  --background: #202124;
-  --sidebar: #191a1c;
-  --control: #2b2c30;
-  --hover: #34363c;
-  --ink: #dddfe3;
-  --muted: #92969f;
-  --accent: #b6c8de;
-  --line: #34363c;
-  --syntax: #dc8585;
+  /* light-dark() follows the color-scheme set by data-theme */
+  --background: light-dark(oklch(98.8% calc(var(--surface) / 3) var(--hue)), oklch(25% var(--surface) var(--hue)));
+  --sidebar: light-dark(oklch(96% calc(var(--surface) / 2) var(--hue)), oklch(22% var(--surface) var(--hue)));
+  --control: light-dark(oklch(93% calc(var(--surface) / 2) var(--hue)), oklch(29.5% var(--surface) var(--hue)));
+  --hover: light-dark(oklch(90% var(--surface) var(--hue)), oklch(33.5% var(--surface) var(--hue)));
+  --line: var(--hover);
+  --ink: light-dark(oklch(24% var(--surface) var(--hue)), oklch(90% var(--surface) var(--hue)));
+  --muted: light-dark(oklch(54% calc(var(--surface) * 2) var(--hue)), oklch(67.5% calc(var(--surface) * 2) var(--hue)));
+  --accent: light-dark(oklch(48% calc(var(--tint) * 2) var(--hue)), oklch(82.6% var(--tint) var(--hue)));
+  --selection: light-dark(oklch(88% calc(var(--tint) * .6) var(--hue)), oklch(40% calc(var(--tint) * .6) var(--hue)));
+  --info: light-dark(oklch(94% calc(var(--tint) * .4) var(--hue)), oklch(30.7% calc(var(--tint) * .5) var(--hue)));
+  --code: light-dark(#0000000a, #ffffff08);
+  --red: light-dark(#c24848, #dc8585);
+  --danger: light-dark(#a33a3a, #edb1b1);
+  --danger-background: light-dark(#f6e3e3, #39282b);
+  --pending: light-dark(#a8873f, #c3ab7e);
+  --keyword: light-dark(#8a4fb0, #c9a1df);
+  --string: light-dark(#4f7a43, #a8c29f);
+  --number: light-dark(#9a6a24, #d1b58d);
+  --editor-width: 51.25rem;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+/* palettes also apply outside the root, such as to the swatches in settings */
+:root, [data-palette="neutral"] {
+  --hue: 265;
+  --surface: .006;
+  --tint: .035;
+  --syntax: light-dark(oklch(72% var(--surface) var(--hue)), oklch(48% var(--surface) var(--hue)));
+}
+
+[data-palette="blue"] {
+  --hue: 255;
+  --surface: .018;
+  --tint: .08;
+  --syntax: var(--red);
+}
+
+[data-palette="red"] {
+  --hue: 20;
+  --surface: .016;
+  --tint: .08;
+  --syntax: var(--red);
+}
+
+:root[data-width="narrow"] {
+  --editor-width: 42rem;
+}
+
+:root[data-width="wide"] {
+  --editor-width: 64rem;
 }
 
 * {
@@ -131,6 +180,18 @@ p, small {
 
 small {
   font-size: .6875rem;
+}
+
+dialog {
+  width: min(23.75rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--background);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: #0008;
 }
 
 summary {

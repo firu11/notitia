@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import Notebook from './components/Notebook.vue'
+import './lib/settings'
 import './style.css'
 
 createApp(Notebook).mount('#app')
