@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { ChevronRight, Plus } from '@lucide/vue'
+import { ChevronRight, FileText, Folder as FolderIcon, LogOut, Plus, Settings } from '@lucide/vue'
 import { name, type LocalPage } from '../lib/pages'
 
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean }>()
@@ -59,8 +59,9 @@ function toggle(folder: string) {
           :title="row.folder"
           @click="toggle(row.folder)"
         >
+          <FolderIcon class="icon" aria-hidden="true" />
+          <span class="label">{{ row.label }}/</span>
           <ChevronRight class="chevron" aria-hidden="true" />
-          <span class="label">{{ row.label }}</span>
         </button>
         <button
           v-else
@@ -71,6 +72,7 @@ function toggle(folder: string) {
           :title="row.page.path"
           @click="emit('select', row.page.path)"
         >
+          <FileText class="icon" aria-hidden="true" />
           <span class="label">{{ row.label }}</span>
           <span v-if="row.page.dirty" class="dirty" aria-label="Pending sync" />
         </button>
@@ -78,7 +80,8 @@ function toggle(folder: string) {
       <p v-if="!rows.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
     </nav>
     <footer>
-      <button class="quiet" @click="emit('forget')">Sign out &amp; forget device</button>
+      <button class="icon-button quiet" aria-label="Settings" title="Settings"><Settings aria-hidden="true" /></button>
+      <button class="icon-button quiet" aria-label="Sign out &amp; forget device" title="Sign out &amp; forget device" @click="emit('forget')"><LogOut aria-hidden="true" /></button>
     </footer>
   </aside>
 </template>
@@ -89,7 +92,7 @@ function toggle(folder: string) {
   flex-direction: column;
   flex-shrink: 0;
   width: 260px;
-  padding: 12px 8px;
+  padding: 8px;
   background: var(--sidebar);
   font-size: 13px;
 }
@@ -112,28 +115,28 @@ function toggle(folder: string) {
 .row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   width: 100%;
   height: auto;
-  padding: 4px 8px 4px calc(8px + var(--depth) * 14px);
-  margin: 1px 0;
+  padding: 5px 8px 5px calc(8px + var(--depth) * 14px);
+  margin: 2px 0;
   text-align: left;
-}
-
-/* align page names with folder names at the same depth */
-.page {
-  padding-left: calc(26px + var(--depth) * 14px);
 }
 
 .page[aria-current="page"] {
   background: var(--control);
 }
 
+.icon,
 .chevron {
   flex-shrink: 0;
   width: 14px;
   height: 14px;
   color: var(--muted);
+}
+
+.chevron {
+  margin-left: auto;
   transition: transform .1s;
 }
 
@@ -157,9 +160,11 @@ function toggle(folder: string) {
 }
 
 footer {
-  padding-top: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 8px;
   color: var(--muted);
-  font-size: 11px;
 }
 
 .empty {
