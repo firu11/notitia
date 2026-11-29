@@ -13,5 +13,5 @@ types:
 # Vite serves the frontend with hot reload and proxies /api to Go
 dev:
 	trap 'kill 0' INT TERM EXIT; \
-	(cd backend && NOTES_DATA_DIR=../data NOTES_SECURE_COOKIE=false go run ./cmd/notes) & \
+	(cd backend && NOTES_PRODUCTION=false NOTES_DATA_DIR=../data NOTES_WEB_DIR=../frontend/dist NOTES_SECURE_COOKIE=false go run ./cmd/notes) & \
 	cd frontend && npm run dev

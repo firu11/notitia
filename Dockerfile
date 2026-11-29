@@ -1,23 +1,22 @@
+# build the frontend
 FROM node:24-alpine AS frontend
-WORKDIR /app/frontend
+WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
+# build a static Go binary
 FROM golang:1.27-alpine AS backend
-WORKDIR /app/backend
+WORKDIR /app
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /notes ./cmd/notes
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o notes ./cmd/notes
 
+# runtime: config defaults expect /data and /web
 FROM alpine:3.23
-RUN addgroup -g 10001 notes && adduser -D -u 10001 -G notes notes && mkdir /data && chown notes:notes /data
-COPY --from=backend /notes /usr/local/bin/notes
-COPY --from=frontend /app/frontend/dist /web
-USER notes
-ENV NOTES_DATA_DIR=/data NOTES_WEB_DIR=/web NOTES_PRODUCTION=true
+COPY --from=backend /app/notes /usr/local/bin/notes
+COPY --from=frontend /app/dist /web
 EXPOSE 8080
-VOLUME ["/data"]
 ENTRYPOINT ["notes"]

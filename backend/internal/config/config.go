@@ -6,11 +6,12 @@ import (
 	"github.com/kelseyhightower/envconfig"
 )
 
+// Config defaults to production, matching the Docker image
 type Config struct {
-	Production   bool
+	Production   bool   `default:"true"`
 	Addr         string `default:":8080"`
-	DataDir      string `default:"./data" split_words:"true"`
-	WebDir       string `default:"../frontend/dist" split_words:"true"`
+	DataDir      string `default:"/data" split_words:"true"`
+	WebDir       string `default:"/web" split_words:"true"`
 	Username     string `required:"true"`
 	Password     string `required:"true"`
 	SecureCookie bool   `default:"true" split_words:"true"`

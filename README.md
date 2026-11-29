@@ -3,20 +3,18 @@
 A small, single-user notebook. Go serves a Vue 3 + TypeScript app. Notes are
 ordinary UTF-8 `.md` files in the mounted directory. No database server.
 
-## Docker
+## Deploy
+
+Deployed with [Haloy](https://haloy.dev). `haloy.yaml` builds the `Dockerfile`,
+serves it over HTTPS, and mounts the notes directory at `/data`. The username
+and password come from the SOPS-encrypted `secrets.yaml`.
 
 ```sh
-# choose a username and a unique password of at least 12 characters
-NOTES_USERNAME=you NOTES_PASSWORD=your-long-password docker compose up --build -d
+sops secrets.yaml   # edit username and password (at least 12 characters)
+haloy deploy
 ```
 
-Open **http://localhost:8080**. The Compose file uses a persistent named volume.
-To use a host directory instead, replace `notes:/data` with `./my-notes:/data`.
-That directory must be writable by container UID/GID **10001:10001**.
-
-For remote access, put it behind an **HTTPS reverse proxy** and set
-`NOTES_SECURE_COOKIE=true`. Offline storage and service workers require HTTPS,
-except on localhost. The example deliberately binds only to localhost.
+Offline storage and service workers require HTTPS, except on localhost.
 
 Back up the mounted directory. Browser storage is a cache, not a backup.
 
@@ -63,14 +61,15 @@ persistent storage, but browsers may refuse.
 
 ## Configuration
 
-Environment variables use `github.com/kelseyhightower/envconfig`.
+Environment variables use `github.com/kelseyhightower/envconfig`. Defaults
+match the Docker image; `make dev` overrides them for local development.
 
 | Variable | Default |
 | --- | --- |
-| `NOTES_PRODUCTION` | `false`; JSON logs when `true` (set in the Docker image) |
+| `NOTES_PRODUCTION` | `true`; JSON logs, text logs when `false` |
 | `NOTES_ADDR` | `:8080` |
-| `NOTES_DATA_DIR` | `./data` |
-| `NOTES_WEB_DIR` | `../frontend/dist`; built frontend (`/web` in the Docker image) |
+| `NOTES_DATA_DIR` | `/data` |
+| `NOTES_WEB_DIR` | `/web`; built frontend |
 | `NOTES_USERNAME` | Required |
 | `NOTES_PASSWORD` | Required; at least 12 characters |
 | `NOTES_SECURE_COOKIE` | `true`; disable only for local HTTP |
