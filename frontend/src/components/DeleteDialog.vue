@@ -7,8 +7,8 @@ const emit = defineEmits<{ remove: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 function remove() {
-  open.value = false;
   emit('remove');
+  open.value = false;
 }
 </script>
 

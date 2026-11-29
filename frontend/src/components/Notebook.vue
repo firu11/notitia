@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { strToU8, zipSync } from 'fflate';
 import type { Login } from '../api/types';
 import { useWorkspace } from '../composables/useWorkspace';
-import { pageURL, shareID, splitShare, toPath, withShare } from '../lib/pages';
+import { name, pageURL, shareID, splitShare, toPath, withShare } from '../lib/pages';
 import Banner from './Banner.vue';
 import DeleteDialog from './DeleteDialog.vue';
 import LoginForm from './LoginForm.vue';
@@ -20,9 +20,9 @@ const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
 const shareOpen = ref(false);
-const deleteOpen = ref(false);
+const deleting = ref('');
 const search = ref('');
-const header = useTemplateRef('header');
+const sidebar = useTemplateRef('sidebar');
 const editor = useTemplateRef('editor');
 let renaming = Promise.resolve();
 
@@ -31,17 +31,27 @@ function select(path: string) {
   sidebarOpen.value = false;
 }
 
-async function create() {
-  if (!(await workspace.create())) return;
-  sidebarOpen.value = false;
+// create names the new page in the sidebar, opening it on mobile
+async function create(folder = '') {
+  if (!(await workspace.create(folder))) return;
+  search.value = '';
+  sidebarOpen.value = true;
   await nextTick();
-  header.value?.focusName();
+  sidebar.value?.rename(selected.value);
 }
 
-function rename(name: string) {
-  renaming = workspace.move(toPath(name)).catch((e) => {
+function track(move: () => Promise<void>) {
+  renaming = move().catch((e) => {
     error.value = e instanceof Error ? e.message : 'Rename failed.';
   });
+}
+
+const rename = (from: string, to: string) => track(async () => workspace.move(from, toPath(to)));
+const renameFolder = (from: string, to: string) => track(async () => workspace.moveFolder(from, name(toPath(to))));
+
+function done() {
+  sidebarOpen.value = false;
+  focusEditor();
 }
 
 // a rename remounts the editor, so wait for it before focusing
@@ -96,6 +106,7 @@ async function reconnect(credentials: Login) {
 
   <div v-else class="notebook">
     <PageSidebar
+      ref="sidebar"
       v-model:search="search"
       :pages="pages"
       :selected="selected"
@@ -106,6 +117,10 @@ async function reconnect(credentials: Login) {
       :syncing="syncing"
       @select="select"
       @create="create"
+      @rename="rename"
+      @rename-folder="renameFolder"
+      @remove="deleting = $event"
+      @done="done"
       @sync="workspace.sync"
       @settings="settingsOpen = true"
     />
@@ -113,14 +128,13 @@ async function reconnect(credentials: Login) {
 
     <main class="pane">
       <PageHeader
-        ref="header"
         :path="selected"
         :busy="saving > 0"
         :shared="!!shareURL"
-        @rename="rename"
+        @rename="rename(selected, $event)"
         @download="download"
         @share="shareOpen = true"
-        @remove="deleteOpen = true"
+        @remove="deleting = selected"
         @toggle-sidebar="sidebarOpen = !sidebarOpen"
         @done="focusEditor"
       />
@@ -135,14 +149,14 @@ async function reconnect(credentials: Login) {
         <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="split[1]" :highlight="search" @change="edit" />
         <section v-else class="empty">
           <p>No page selected.</p>
-          <button @click="create">Create your first page</button>
+          <button @click="create()">Create your first page</button>
         </section>
       </div>
     </main>
 
     <SignInDialog v-model:open="reconnecting" :busy="signingIn" :error="error" @login="reconnect" />
     <ShareDialog v-model:open="shareOpen" :url="shareURL" @share="workspace.edit(withShare(split[1]))" @unshare="workspace.edit(split[1])" />
-    <DeleteDialog v-model:open="deleteOpen" :path="selected" @remove="workspace.remove" />
+    <DeleteDialog :open="!!deleting" :path="deleting" @update:open="deleting = ''" @remove="workspace.remove(deleting)" />
     <SettingsDialog v-model:open="settingsOpen" :pending="pending" @export="exportAll" @forget="workspace.forget" />
   </div>
 </template>

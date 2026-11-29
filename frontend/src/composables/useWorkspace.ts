@@ -119,37 +119,48 @@ export function useWorkspace() {
     });
   }
 
-  async function create() {
-    let path = 'new-note.md';
+  async function create(folder = '') {
+    const prefix = folder && `${folder}/`;
+    let path = `${prefix}new-note.md`;
     const created = await mutate((state) => {
-      for (let n = 2; state.pages.some((p) => p.path === path); n++) path = `new-note-${n}.md`;
+      for (let n = 2; state.pages.some((p) => p.path === path); n++) path = `${prefix}new-note-${n}.md`;
       state.pages.push({ path, content: '', revision: '', dirty: true });
     });
     if (created) select(path);
     return created;
   }
 
-  async function move(path: string) {
-    const from = selected.value;
-    if (path === from) return;
-    if (pages.value.some((p) => p.path === path)) throw new Error('That page already exists.');
-    const moved = await mutate((state) => {
-      const page = state.pages.find((p) => p.path === from);
-      if (!page || state.pages.some((p) => p.path === path)) throw new Error('Another tab changed this page.');
-      // sync writes the new file before deleting the old one
-      state.pages.unshift({ path, content: page.content, revision: '', dirty: true });
-      Object.assign(page, { deleted: true, dirty: true });
-    });
-    if (moved) select(path);
+  const move = (from: string, to: string) => relocate([[from, to]]);
+
+  // moveFolder moves every page inside a folder, including nested folders
+  function moveFolder(from: string, to: string) {
+    const prefix = `${from}/`;
+    return relocate(visible.value.filter((p) => p.path.startsWith(prefix)).map((p) => [p.path, `${to}/${p.path.slice(prefix.length)}`]));
   }
 
-  async function remove() {
-    const path = selected.value;
+  async function relocate(moves: [from: string, to: string][]) {
+    moves = moves.filter(([from, to]) => from !== to);
+    if (!moves.length) return;
+    if (moves.some(([, to]) => pages.value.some((p) => p.path === to))) throw new Error('That page already exists.');
+    const moved = await mutate((state) => {
+      for (const [from, to] of moves) {
+        const page = state.pages.find((p) => p.path === from && !p.deleted);
+        if (!page || state.pages.some((p) => p.path === to)) throw new Error('Another tab changed this page.');
+        // sync writes the new file before deleting the old one
+        state.pages.unshift({ path: to, content: page.content, revision: '', dirty: true });
+        Object.assign(page, { deleted: true, dirty: true });
+      }
+    });
+    const current = moves.find(([from]) => from === selected.value);
+    if (moved && current) select(current[1]);
+  }
+
+  async function remove(path: string) {
     const removed = await mutate((state) => {
       const page = state.pages.find((p) => p.path === path);
       if (page) Object.assign(page, { deleted: true, dirty: true });
     });
-    if (removed) select(existing(INDEX));
+    if (removed && path === selected.value) select(existing(INDEX));
   }
 
   async function sync() {
@@ -284,6 +295,7 @@ export function useWorkspace() {
     edit,
     create,
     move,
+    moveFolder,
     remove,
     sync,
     login,

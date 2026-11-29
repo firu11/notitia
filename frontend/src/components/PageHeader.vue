@@ -26,13 +26,6 @@ function cancel() {
   reset();
   input.value?.blur();
 }
-
-defineExpose({
-  focusName() {
-    input.value?.focus();
-    input.value?.select();
-  },
-});
 </script>
 
 <template>

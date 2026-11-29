@@ -145,7 +145,16 @@ func (s *Store) Delete(name, revision string) error {
 	if p.Revision != revision {
 		return ErrConflict
 	}
-	return s.root.Remove(name)
+	if err := s.root.Remove(name); err != nil {
+		return err
+	}
+	// drop folders the page leaves empty; Remove refuses any that still hold files
+	for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+		if s.root.Remove(dir) != nil {
+			break
+		}
+	}
+	return nil
 }
 
 // Read returns one page

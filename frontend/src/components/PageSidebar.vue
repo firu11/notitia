@@ -1,13 +1,24 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, useTemplateRef, watch, watchEffect } from 'vue';
-import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Plus, RefreshCw, Settings } from '@lucide/vue';
+import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Pencil, Plus, RefreshCw, Settings, Trash2 } from '@lucide/vue';
 import { name, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
+import ContextMenu from './ContextMenu.vue';
 
 const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean; status: string; pending: number; syncing: boolean }>();
-const emit = defineEmits<{ select: [path: string]; create: []; sync: []; settings: [] }>();
+const emit = defineEmits<{
+  select: [path: string];
+  create: [folder: string];
+  rename: [from: string, name: string];
+  renameFolder: [from: string, name: string];
+  remove: [path: string];
+  done: [];
+  sync: [];
+  settings: [];
+}>();
 const search = defineModel<string>('search', { default: '' });
 const list = useTemplateRef('list');
+const menu = useTemplateRef('menu');
 // collapsed folders belong to this browser, like settings
 const collapsed = reactive(new Set<string>(JSON.parse(localStorage.getItem('collapsed') ?? '[]')));
 watchEffect(() => localStorage.setItem('collapsed', JSON.stringify([...collapsed])));
@@ -70,23 +81,83 @@ function openActive() {
 function toggle(folder: string) {
   if (!collapsed.delete(folder)) collapsed.add(folder);
 }
+
+const key = (row: Row) => ('folder' in row ? `${row.folder}/` : row.page.path);
+const parent = (row: Row) => key(row).slice(0, -('folder' in row ? row.label.length + 1 : row.label.length + 3));
+
+// editing is the key of the row being renamed in place
+const editing = ref('');
+const newName = ref('');
+
+async function startRename(row: Row) {
+  editing.value = key(row);
+  newName.value = row.label;
+  await nextTick();
+  const input = list.value?.querySelector<HTMLInputElement>('.editing input');
+  input?.focus();
+  input?.select();
+}
+
+function commitRename(row: Row, enter = false) {
+  if (editing.value !== key(row)) return;
+  editing.value = '';
+  if (newName.value !== row.label) {
+    const name = parent(row) + newName.value;
+    if ('folder' in row) emit('renameFolder', row.folder, name);
+    else emit('rename', row.page.path, name);
+  }
+  if (enter && 'page' in row && row.page.path === props.selected) emit('done');
+}
+
+function showMenu(event: MouseEvent, row?: Row) {
+  const create = (folder = '') => ({ label: 'New page', icon: Plus, action: () => emit('create', folder) });
+  const rename = (row: Row) => ({ label: 'Rename', icon: Pencil, action: () => startRename(row) });
+  if (!row) menu.value?.show(event, [create()]);
+  else if ('folder' in row) menu.value?.show(event, [create(row.folder), rename(row)]);
+  else menu.value?.show(event, [rename(row), { label: 'Delete', icon: Trash2, danger: true, action: () => emit('remove', row.page.path) }]);
+}
+
+defineExpose({
+  // rename starts renaming a page in place, expanding its folders first
+  rename(path: string) {
+    const parts = path.split('/').slice(0, -1);
+    parts.forEach((_, i) => collapsed.delete(parts.slice(0, i + 1).join('/')));
+    nextTick(() => {
+      const row = rows.value.find((r) => 'page' in r && r.page.path === path);
+      if (row) startRename(row);
+    });
+  },
+});
 </script>
 
 <template>
   <aside class="sidebar" :class="{ open }" aria-label="Pages">
     <div class="tools">
       <input v-model="search" type="search" aria-label="Search pages" placeholder="Search pages…" @focus="focused = true" @blur="focused = false" @keydown.enter="openActive" @keydown.tab="step" @keydown.down="step($event, true)" @keydown.up="step($event, false)" />
-      <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create')"><Plus aria-hidden="true" /></button>
+      <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create', '')"><Plus aria-hidden="true" /></button>
     </div>
-    <nav ref="list" class="page-list" aria-label="Notebook files">
-      <template v-for="row in rows" :key="'folder' in row ? row.folder + '/' : row.page.path">
+    <nav ref="list" class="page-list" aria-label="Notebook files" @contextmenu="showMenu($event)">
+      <template v-for="row in rows" :key="key(row)">
+        <div v-if="editing === key(row)" class="row editing" :style="{ '--depth': row.depth }" @contextmenu.stop>
+          <FolderOpen v-if="'folder' in row" class="icon" aria-hidden="true" />
+          <FileText v-else class="icon" aria-hidden="true" />
+          <input
+            v-model="newName"
+            :aria-label="'folder' in row ? 'Folder name' : 'Page name'"
+            spellcheck="false"
+            @blur="commitRename(row)"
+            @keydown.enter.prevent="commitRename(row, true)"
+            @keydown.esc="editing = ''"
+          />
+        </div>
         <button
-          v-if="'folder' in row"
+          v-else-if="'folder' in row"
           class="row quiet"
           :style="{ '--depth': row.depth }"
           :aria-expanded="search ? true : !collapsed.has(row.folder)"
           :title="row.folder"
           @click="toggle(row.folder)"
+          @contextmenu.stop="showMenu($event, row)"
         >
           <FolderOpen v-if="search || !collapsed.has(row.folder)" class="icon" aria-hidden="true" />
           <FolderIcon v-else class="icon" aria-hidden="true" />
@@ -102,6 +173,7 @@ function toggle(folder: string) {
           :disabled="busy"
           :title="row.page.path"
           @click="emit('select', row.page.path)"
+          @contextmenu.stop="showMenu($event, row)"
         >
           <FileText v-if="row.page.content.trim()" class="icon" aria-hidden="true" />
           <File v-else class="icon" aria-hidden="true" />
@@ -111,6 +183,7 @@ function toggle(folder: string) {
       </template>
       <p v-if="!rows.length" class="empty">{{ search ? 'No matching pages.' : 'Start with a new page.' }}</p>
     </nav>
+    <ContextMenu ref="menu" />
     <div class="sync">
       <span role="status">{{ status }}</span>
       <button class="icon-button quiet" :aria-label="syncLabel" :title="syncLabel" @click="emit('sync')"><RefreshCw :class="{ spinning: syncing }" aria-hidden="true" /></button>
@@ -163,6 +236,18 @@ function toggle(folder: string) {
   padding: 0.3125rem 0.5rem 0.3125rem calc(0.5rem + var(--depth) * 0.875rem);
   margin: 0.125rem 0;
   text-align: left;
+}
+
+.editing input {
+  height: auto;
+  padding: 0;
+  caret-color: var(--accent);
+
+  &,
+  &:hover,
+  &:focus {
+    background: transparent;
+  }
 }
 
 .page[aria-current='page'] {

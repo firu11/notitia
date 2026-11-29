@@ -45,8 +45,10 @@ notes are ordinary Markdown files, not database records.
 - Use Lucide SVG icons, not text glyphs. Icons must be unselectable.
 - Inputs have no focus outline or border; use a subtle background change.
 - Align sidebar search text with the file tree. The plus button creates
-  `new-note` immediately and selects its name in the top field for renaming.
-  Use numbered names when needed; Enter accepts the default name.
+  `new-note` immediately and selects its name in the sidebar for renaming in
+  place. Use numbered names when needed; Enter accepts the default name.
+- The sidebar context menu offers New page on empty space, Rename and Delete
+  on pages, and New page (inside it) and Rename (moving its pages) on folders.
 - Center the login panel and its submit button. The submit label is "Sign in".
 - Global CSS holds tokens, element defaults, and shared control utilities.
   Component-specific layout and editor styles belong in scoped component CSS,

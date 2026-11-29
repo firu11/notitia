@@ -42,6 +42,38 @@ func TestMarkdownLifecycle(t *testing.T) {
 	}
 }
 
+func TestDeleteRemovesEmptyFolders(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	a, err := s.Write(api.Page{Path: "Work/a.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.Write(api.Page{Path: "Work/Old/b.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete(b.Path, b.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Work/Old")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("empty folder kept: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Work")); err != nil {
+		t.Fatalf("folder with a page removed: %v", err)
+	}
+	if err := s.Delete(a.Path, a.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Work")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("empty folder kept: %v", err)
+	}
+}
+
 func TestPathConfinement(t *testing.T) {
 	dir := t.TempDir()
 	s, err := Open(dir)
