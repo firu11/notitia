@@ -41,14 +41,24 @@ export function urlPage(pathname: string) {
   }
 }
 
-// shareID returns a page's public link ID from its frontmatter, mirroring the server rules
-export function shareID(content: string) {
-  const meta = /^---\n([^]*?)\n---\n/.exec(content)?.[1] ?? '';
-  return /^share:\s*['"]?([^'"\s]{16,})/m.exec(meta)?.[1] ?? '';
+// splitShare separates a page's share ID from its content, dropping frontmatter that only held the ID
+export function splitShare(content: string): [id: string, rest: string] {
+  const match = /^---\n([^]*?)\n---\n/.exec(content);
+  const line = match && /^share:(.*)\n?/m.exec(match[1]);
+  if (!match || !line) return ['', content];
+  const meta = (match[1].slice(0, line.index) + match[1].slice(line.index + line[0].length)).replace(/\n$/, '');
+  const body = content.slice(match[0].length);
+  return [line[1].trim().replace(/^['"]+|['"]+$/g, ''), meta ? `---\n${meta}\n---\n${body}` : body];
 }
 
-// withShare adds a random public link ID to a page's frontmatter
-export function withShare(content: string) {
-  const line = `share: ${crypto.randomUUID().replaceAll('-', '')}`;
+// shareID returns a page's public link ID, mirroring the server rule that short IDs are not shared
+export function shareID(content: string) {
+  const [id] = splitShare(content);
+  return id.length >= 16 ? id : '';
+}
+
+// withShare puts a share ID first in a page's frontmatter, which must not already have one
+export function withShare(content: string, id = crypto.randomUUID().replaceAll('-', '')) {
+  const line = `share: ${id}`;
   return /^---\n[^]*?\n---\n/.test(content) ? `---\n${line}\n${content.slice(4)}` : `---\n${line}\n---\n${content}`;
 }

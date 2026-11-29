@@ -52,7 +52,7 @@ defineExpose({
           @keydown.esc="cancel"
         />
         <template v-if="!readonly">
-          <button class="icon-button quiet" :class="{ shared }" aria-label="Copy public link" :aria-pressed="shared" @click="emit('share')"><Link aria-hidden="true" /></button>
+          <button class="icon-button quiet" :class="{ shared }" aria-label="Share" :aria-pressed="shared" @click="emit('share')"><Link aria-hidden="true" /></button>
           <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
           <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
         </template>

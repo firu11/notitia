@@ -14,11 +14,19 @@ const emit = defineEmits<{ dismiss: [] }>();
 
 <style scoped>
 .banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   padding: 0.625rem 1.125rem;
   background: var(--info);
   color: var(--accent);
   font-size: 0.8125rem;
   line-height: 1.6;
+}
+
+/* the dismiss button sits at the far end */
+.icon-button {
+  margin-left: auto;
 }
 
 .error {

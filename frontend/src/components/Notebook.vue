@@ -3,13 +3,14 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { strToU8, zipSync } from 'fflate';
 import type { Login } from '../api/types';
 import { useWorkspace } from '../composables/useWorkspace';
-import { pageURL, shareID, toPath, withShare } from '../lib/pages';
+import { pageURL, shareID, splitShare, toPath, withShare } from '../lib/pages';
 import Banner from './Banner.vue';
 import LoginForm from './LoginForm.vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 import PageHeader from './PageHeader.vue';
 import PageSidebar from './PageSidebar.vue';
 import SettingsDialog from './SettingsDialog.vue';
+import ShareDialog from './ShareDialog.vue';
 import SignInDialog from './SignInDialog.vue';
 
 const workspace = useWorkspace();
@@ -17,6 +18,7 @@ const { screen, pages, selected, draft, saving, pending, status, syncing, error,
 const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
+const shareOpen = ref(false);
 const header = useTemplateRef('header');
 const editor = useTemplateRef('editor');
 let renaming = Promise.resolve();
@@ -46,16 +48,16 @@ async function focusEditor() {
   editor.value?.focus();
 }
 
-const shared = computed(() => !!shareID(draft.value));
+// the editor never shows the share line, so edits put it back
+const split = computed(() => splitShare(draft.value));
+const shareURL = computed(() => {
+  const id = shareID(draft.value);
+  return id && `${location.origin}${pageURL(selected.value)}?share=${id}`;
+});
 
-// share marks the page public in its frontmatter and copies the link
-function share() {
-  const content = shared.value ? draft.value : withShare(draft.value);
-  const url = `${location.origin}${pageURL(selected.value)}?share=${shareID(content)}`;
-  // copy before awaiting so the click still counts as a user gesture
-  navigator.clipboard.writeText(url).catch(() => {});
-  if (!shared.value) workspace.edit(content);
-  notice.value = `Public link: ${url} — it works once this page syncs. Renaming the page changes the link; remove the share line to unshare.`;
+function edit(content: string) {
+  const [id, rest] = split.value;
+  workspace.edit(rest === draft.value ? content : withShare(content, id));
 }
 
 function remove() {
@@ -114,10 +116,10 @@ async function reconnect(credentials: Login) {
         ref="header"
         :path="selected"
         :busy="saving > 0"
-        :shared="shared"
+        :shared="!!shareURL"
         @rename="rename"
         @download="download"
-        @share="share"
+        @share="shareOpen = true"
         @remove="remove"
         @toggle-sidebar="sidebarOpen = !sidebarOpen"
         @done="focusEditor"
@@ -130,7 +132,7 @@ async function reconnect(credentials: Login) {
       </Banner>
 
       <div class="scroll">
-        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="draft" @change="workspace.edit" />
+        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="split[1]" @change="edit" />
         <section v-else class="empty">
           <p>No page selected.</p>
           <button @click="create">Create your first page</button>
@@ -139,6 +141,7 @@ async function reconnect(credentials: Login) {
     </main>
 
     <SignInDialog v-model:open="reconnecting" :busy="signingIn" :error="error" @login="reconnect" />
+    <ShareDialog v-model:open="shareOpen" :url="shareURL" @share="workspace.edit(withShare(split[1]))" @unshare="workspace.edit(split[1])" />
     <SettingsDialog v-model:open="settingsOpen" :pending="pending" @export="exportAll" @forget="workspace.forget" />
   </div>
 </template>
