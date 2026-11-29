@@ -13,7 +13,7 @@ func (s *Server) routes(assets fs.FS) *http.ServeMux {
 	mux.HandleFunc("POST /api/logout", s.logout)
 
 	// pages
-	mux.HandleFunc("GET /api/pages", s.authorized(s.listPages))
+	mux.HandleFunc("GET /api/pages", s.authorized(s.getPages))
 	mux.HandleFunc("PUT /api/pages", s.authorized(s.writePage))
 	mux.HandleFunc("DELETE /api/pages", s.authorized(s.deletePage))
 

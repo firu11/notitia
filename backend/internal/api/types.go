@@ -7,6 +7,12 @@ type Page struct {
 	Revision string `json:"revision"`
 }
 
+// PageInfo identifies a page version without its content
+type PageInfo struct {
+	Path     string `json:"path"`
+	Revision string `json:"revision"`
+}
+
 type Login struct {
 	Username string `json:"username"`
 	Password string `json:"password"`

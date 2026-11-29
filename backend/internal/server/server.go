@@ -57,7 +57,17 @@ func secureHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) listPages(w http.ResponseWriter, r *http.Request) {
+// getPages returns one page when path is set, otherwise every page's revision
+func (s *Server) getPages(w http.ResponseWriter, r *http.Request) {
+	if name := r.URL.Query().Get("path"); name != "" {
+		p, err := s.store.Read(name)
+		if err != nil {
+			storeError(w, err)
+			return
+		}
+		reply(w, p)
+		return
+	}
 	pages, err := s.store.List()
 	if err != nil {
 		storeError(w, err)

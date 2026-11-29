@@ -61,11 +61,11 @@ func Open(dir string) (*Store, error) {
 // Close closes the store
 func (s *Store) Close() error { return s.root.Close() }
 
-// List returns all pages sorted by path, skipping symlinks and hidden entries
-func (s *Store) List() ([]api.Page, error) {
+// List returns every page's path and revision sorted by path, skipping symlinks and hidden entries
+func (s *Store) List() ([]api.PageInfo, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	pages := []api.Page{}
+	pages := []api.PageInfo{}
 	err := fs.WalkDir(s.root.FS(), ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -80,10 +80,10 @@ func (s *Store) List() ([]api.Page, error) {
 		if err != nil {
 			return err
 		}
-		pages = append(pages, p)
+		pages = append(pages, api.PageInfo{Path: p.Path, Revision: p.Revision})
 		return nil
 	})
-	slices.SortFunc(pages, func(a, b api.Page) int { return strings.Compare(a.Path, b.Path) })
+	slices.SortFunc(pages, func(a, b api.PageInfo) int { return strings.Compare(a.Path, b.Path) })
 	return pages, err
 }
 

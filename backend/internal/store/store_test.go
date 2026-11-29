@@ -27,7 +27,7 @@ func TestMarkdownLifecycle(t *testing.T) {
 		t.Fatalf("stale write: %v", err)
 	}
 	pages, err := s.List()
-	if err != nil || len(pages) != 2 || pages[0] != p || pages[1].Path != Index {
+	if err != nil || len(pages) != 2 || pages[0] != (api.PageInfo{Path: p.Path, Revision: p.Revision}) || pages[1].Path != Index {
 		t.Fatalf("list: %v %v", pages, err)
 	}
 	if err := s.Delete(p.Path, "stale"); !errors.Is(err, ErrConflict) {

@@ -11,6 +11,13 @@ export interface Page {
   content: string;
   revision: string;
 }
+/**
+ * PageInfo identifies a page version without its content
+ */
+export interface PageInfo {
+  path: string;
+  revision: string;
+}
 export interface Login {
   username: string;
   password: string;

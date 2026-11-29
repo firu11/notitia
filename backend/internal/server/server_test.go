@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -76,8 +77,14 @@ func TestAuthenticationAndAPI(t *testing.T) {
 	if w := call("PUT", "/api/pages", api.Page{Path: "test.md", Content: "stale"}, cookie, ""); w.Code != 409 {
 		t.Fatalf("conflict: %d", w.Code)
 	}
-	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("list: %d", w.Code)
+	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || strings.Contains(w.Body.String(), "content") {
+		t.Fatalf("list: %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/api/pages?path=test.md", nil, cookie, ""); w.Code != 200 || !strings.Contains(w.Body.String(), "# Test") {
+		t.Fatalf("read: %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/api/pages?path=missing.md", nil, cookie, ""); w.Code != 404 {
+		t.Fatalf("read missing: %d", w.Code)
 	}
 	handler = New(c, s, assets)
 	if w := call("GET", "/api/pages", nil, cookie, ""); w.Code != 200 {
