@@ -5,6 +5,7 @@ import type { Login } from '../api/types';
 import { useWorkspace } from '../composables/useWorkspace';
 import { pageURL, shareID, splitShare, toPath, withShare } from '../lib/pages';
 import Banner from './Banner.vue';
+import DeleteDialog from './DeleteDialog.vue';
 import LoginForm from './LoginForm.vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 import PageHeader from './PageHeader.vue';
@@ -19,6 +20,7 @@ const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
 const shareOpen = ref(false);
+const deleteOpen = ref(false);
 const search = ref('');
 const header = useTemplateRef('header');
 const editor = useTemplateRef('editor');
@@ -59,10 +61,6 @@ const shareURL = computed(() => {
 function edit(content: string) {
   const [id, rest] = split.value;
   workspace.edit(rest === draft.value ? content : withShare(content, id));
-}
-
-function remove() {
-  if (confirm(`Delete “${selected.value}”? This also deletes the Markdown file when synced.`)) workspace.remove();
 }
 
 function save(blob: Blob, filename: string) {
@@ -122,7 +120,7 @@ async function reconnect(credentials: Login) {
         @rename="rename"
         @download="download"
         @share="shareOpen = true"
-        @remove="remove"
+        @remove="deleteOpen = true"
         @toggle-sidebar="sidebarOpen = !sidebarOpen"
         @done="focusEditor"
       />
@@ -144,6 +142,7 @@ async function reconnect(credentials: Login) {
 
     <SignInDialog v-model:open="reconnecting" :busy="signingIn" :error="error" @login="reconnect" />
     <ShareDialog v-model:open="shareOpen" :url="shareURL" @share="workspace.edit(withShare(split[1]))" @unshare="workspace.edit(split[1])" />
+    <DeleteDialog v-model:open="deleteOpen" :path="selected" @remove="workspace.remove" />
     <SettingsDialog v-model:open="settingsOpen" :pending="pending" @export="exportAll" @forget="workspace.forget" />
   </div>
 </template>
