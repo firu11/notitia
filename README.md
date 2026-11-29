@@ -16,13 +16,15 @@ Notes are plain `.md` files in a directory you own. No database, no proprietary 
 
 ## Quick start
 ```sh
-docker build -t notes .
 docker run -d -p 8080:8080 \
   -v "$PWD/notes:/data" \
   -e NOTES_USERNAME=you \
   -e NOTES_PASSWORD='a-long-password' \
-  notes
+  ghcr.io/firu11/notes:latest
 ```
+
+Images are published for `linux/amd64` and `linux/arm64`: `:latest` and `:1.2.3` for
+releases, `:main` for the latest commit. To build locally, run `docker build -t notes .`.
 
 Serve it behind HTTPS: offline storage and service workers require a secure context. 
 For plain-HTTP testing on localhost, set `NOTES_SECURE_COOKIE=false`.
