@@ -39,9 +39,9 @@
 /* palettes also apply outside the root, such as to the swatches in settings */
 :root,
 [data-palette='neutral'] {
-  --hue: 265;
-  --surface: 0.006;
-  --tint: 0.035;
+  --hue: 300;
+  --surface: 0.004;
+  --tint: 0.1;
   --syntax: light-dark(oklch(72% var(--surface) var(--hue)), oklch(48% var(--surface) var(--hue)));
 }
 
