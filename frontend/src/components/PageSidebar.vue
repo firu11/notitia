@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, useTemplateRef, watch, watchEffect } from 'vue';
-import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Pencil, Plus, RefreshCw, Settings, Trash2 } from '@lucide/vue';
-import { name, type LocalPage } from '../lib/pages';
+import { ChevronRight, File, FileText, Folder as FolderIcon, FolderOpen, Link, Pencil, Plus, RefreshCw, Settings, Trash2 } from '@lucide/vue';
+import { name, shareID, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
 import ContextMenu from './ContextMenu.vue';
 
@@ -178,6 +178,7 @@ defineExpose({
           <FileText v-if="row.page.content.trim()" class="icon" aria-hidden="true" />
           <File v-else class="icon" aria-hidden="true" />
           <span class="label">{{ row.label }}</span>
+          <Link v-if="shareID(row.page.content)" class="icon" role="img" aria-label="Shared" />
           <span v-if="row.page.dirty" class="dirty" aria-label="Pending sync" />
         </button>
       </template>
@@ -268,7 +269,6 @@ defineExpose({
 }
 
 .chevron {
-  margin-left: auto;
   transition: transform 0.1s;
 }
 
@@ -277,6 +277,7 @@ defineExpose({
 }
 
 .label {
+  margin-right: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -286,7 +287,6 @@ defineExpose({
   flex-shrink: 0;
   width: 0.25rem;
   height: 0.25rem;
-  margin-left: auto;
   border-radius: 50%;
   background: var(--pending);
 }
