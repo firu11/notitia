@@ -168,7 +168,18 @@ defineExpose({ focus: () => view?.focus() });
   }
 
   .md-code-line {
+    padding-inline: 0.75rem;
     background: var(--code);
+  }
+  .md-code-first {
+    padding-top: 0.1rem;
+    border-top-left-radius: 0.25rem;
+    border-top-right-radius: 0.25rem;
+  }
+  .md-code-last {
+    padding-bottom: 0.1rem;
+    border-bottom-left-radius: 0.25rem;
+    border-bottom-right-radius: 0.25rem;
   }
 
   .md-link {

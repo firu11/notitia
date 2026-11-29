@@ -72,6 +72,9 @@ const activeListMarker = Decoration.mark({ class: 'md-list-marker md-syntax' });
 const headingMarker = Decoration.mark({ class: 'md-heading-marker' });
 const hiddenHeadingMarker = Decoration.mark({ class: 'md-heading-marker md-marker-hidden' });
 const codeLine = Decoration.line({ class: 'md-code-line' });
+const codeFirstLine = Decoration.line({ class: 'md-code-line md-code-first' });
+const codeLastLine = Decoration.line({ class: 'md-code-line md-code-last' });
+const codeOnlyLine = Decoration.line({ class: 'md-code-line md-code-first md-code-last' });
 const ruleLine = Decoration.line({ class: 'md-rule-line' });
 const headingLines = [1, 2, 3, 4, 5, 6].map((level) => Decoration.line({ class: `md-heading md-h${level}` }));
 
@@ -122,9 +125,14 @@ function decorations(state: EditorState): DecorationSet {
 
       switch (name) {
         case 'FencedCode':
-        case 'CodeBlock':
-          for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) add(codeLine, doc.line(n).from);
+        case 'CodeBlock': {
+          const first = doc.lineAt(from).number;
+          const last = doc.lineAt(to).number;
+          for (let n = first; n <= last; n++) {
+            add(first === last ? codeOnlyLine : n === first ? codeFirstLine : n === last ? codeLastLine : codeLine, doc.line(n).from);
+          }
           return;
+        }
         case 'HeaderMark':
           // leading ATX hashes are handled with the heading
           if (from !== node.parent?.from || node.parent.name.startsWith('Setext')) markup(from, to);
