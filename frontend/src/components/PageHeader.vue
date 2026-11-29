@@ -85,6 +85,7 @@ defineExpose({
   font-size: 1.25rem;
   font-weight: 600;
   height: 2.5rem;
+  caret-color: var(--accent);
 
   &:hover,
   &:focus {
