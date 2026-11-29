@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	cookieName      = "notes_session"
-	sessionLifetime = 30 * 24 * time.Hour
-	loginsPerMinute = 20
+	cookieName            = "notes_session"
+	sessionLifetime       = 30 * 24 * time.Hour
+	failedLoginsPerMinute = 1
 )
 
 // sessionKey derives the cookie signing key, so changing credentials ends all sessions
@@ -48,6 +48,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, "incorrect username or password")
 		return
 	}
+	s.refundLogin()
 
 	expiry := strconv.FormatInt(time.Now().Add(sessionLifetime).Unix(), 10)
 	s.setCookie(w, expiry+"."+s.sign(expiry), int(sessionLifetime.Seconds()))
@@ -90,14 +91,27 @@ func (s *Server) sign(expiry string) string {
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
+// allowLogin reserves an attempt up front, so concurrent guesses cannot exceed the limit
 func (s *Server) allowLogin() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if time.Since(s.window) > time.Minute {
 		s.window, s.logins = time.Now(), 0
 	}
+	if s.logins >= failedLoginsPerMinute {
+		return false
+	}
 	s.logins++
-	return s.logins <= loginsPerMinute
+	return true
+}
+
+// refundLogin returns the reserved attempt, so only failed logins count
+func (s *Server) refundLogin() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.logins > 0 {
+		s.logins--
+	}
 }
 
 func (s *Server) setCookie(w http.ResponseWriter, value string, maxAge int) {

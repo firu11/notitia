@@ -10,9 +10,10 @@ RUN npm run build
 FROM golang:1.27-alpine AS backend
 WORKDIR /app
 COPY backend/go.mod backend/go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY backend/ ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o notes ./cmd/notes
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o notes ./cmd/notes
 
 # runtime: config defaults expect /data and /web
 FROM alpine:3.23

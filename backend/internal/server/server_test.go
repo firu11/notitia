@@ -44,12 +44,23 @@ func TestAuthenticationAndAPI(t *testing.T) {
 	if w := call("GET", "/api/pages", nil, nil, ""); w.Code != 401 {
 		t.Fatalf("anonymous access: %d", w.Code)
 	}
-	if w := call("POST", "/api/login", api.Login{Username: "me", Password: "wrong"}, nil, ""); w.Code != 401 {
-		t.Fatalf("wrong password: %d", w.Code)
+	// successful logins do not count toward the limit
+	for range failedLoginsPerMinute {
+		if w := call("POST", "/api/login", api.Login{Username: "me", Password: "correct password"}, nil, ""); w.Code != 200 {
+			t.Fatalf("repeated login: %d %s", w.Code, w.Body)
+		}
 	}
 	w := call("POST", "/api/login", api.Login{Username: "me", Password: "correct password"}, nil, "https://notes.test")
 	if w.Code != 200 {
 		t.Fatalf("login: %d %s", w.Code, w.Body)
+	}
+	for range failedLoginsPerMinute {
+		if w := call("POST", "/api/login", api.Login{Username: "me", Password: "wrong"}, nil, ""); w.Code != 401 {
+			t.Fatalf("wrong password: %d", w.Code)
+		}
+	}
+	if w := call("POST", "/api/login", api.Login{Username: "me", Password: "correct password"}, nil, ""); w.Code != 429 {
+		t.Fatalf("rate limit: %d", w.Code)
 	}
 	cookie := w.Result().Cookies()[0]
 	if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteStrictMode {
