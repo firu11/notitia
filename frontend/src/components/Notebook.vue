@@ -168,7 +168,11 @@ async function reconnect(credentials: Login) {
     height: 100%;
     padding: 0;
     border-radius: 0;
-    background: #0008;
+  }
+
+  .scrim,
+  .scrim:hover {
+    background: none;
   }
 
   .scrim:active {

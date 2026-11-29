@@ -196,6 +196,7 @@ footer {
     z-index: 12;
     height: 100dvh;
     transform: translateX(-100%);
+    transition: transform 100ms ease-in;
   }
 
   .sidebar.open {
