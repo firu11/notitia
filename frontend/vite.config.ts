@@ -1,14 +1,21 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { createHash } from 'node:crypto';
+import { readdirSync } from 'node:fs';
+
+let publicDir = '';
 
 export default defineConfig({
   plugins: [
     vue(),
     {
       name: 'offline-shell',
+      configResolved(config) {
+        publicDir = config.publicDir;
+      },
       generateBundle(_, bundle) {
-        const files = ['/', ...Object.keys(bundle).map((name) => '/' + name)];
+        // public files such as the favicon are copied as-is, outside the bundle
+        const files = ['/', ...[...readdirSync(publicDir), ...Object.keys(bundle)].map((name) => '/' + name)];
         const version = JSON.stringify(createHash('sha256').update(files.join('|')).digest('hex').slice(0, 16));
         this.emitFile({
           type: 'asset',
