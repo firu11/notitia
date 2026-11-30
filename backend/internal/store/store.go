@@ -5,9 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path"
 	"slices"
@@ -26,6 +26,7 @@ const Index = "index.md"
 
 var (
 	ErrConflict = errors.New("page changed on the server; keep both versions")
+	ErrEncoding = errors.New("page is not UTF-8")
 	ErrPath     = errors.New("use a relative .md path without dots or empty directories")
 	ErrTooLarge = errors.New("page exceeds the 4 MiB limit")
 )
@@ -77,6 +78,11 @@ func (s *Store) List() ([]api.PageInfo, error) {
 			return nil
 		}
 		p, err := s.read(name)
+		// one unusable file must not stop sync for the whole notebook
+		if errors.Is(err, ErrTooLarge) || errors.Is(err, ErrEncoding) || errors.Is(err, fs.ErrNotExist) {
+			slog.Warn("skipping page", "path", name, "error", err)
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -188,7 +194,7 @@ func (s *Store) read(name string) (api.Page, error) {
 		return api.Page{}, ErrTooLarge
 	}
 	if !utf8.Valid(data) {
-		return api.Page{}, fmt.Errorf("%s is not UTF-8", name)
+		return api.Page{}, ErrEncoding
 	}
 	sum := sha256.Sum256(data)
 	return api.Page{Path: name, Content: string(data), Revision: hex.EncodeToString(sum[:])}, nil

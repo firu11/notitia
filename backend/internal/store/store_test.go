@@ -151,3 +151,25 @@ func TestIndexOnlyInNewNotebook(t *testing.T) {
 		t.Fatalf("index created in existing notebook: %v", err)
 	}
 }
+
+func TestListSkipsUnusableFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "binary.md"), []byte{0xff, 0xfe}, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "huge.md"), make([]byte, MaxSize+1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "good.md"), []byte("good"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	pages, err := s.List()
+	if err != nil || len(pages) != 1 || pages[0].Path != "good.md" {
+		t.Fatalf("list: %v %v", pages, err)
+	}
+}

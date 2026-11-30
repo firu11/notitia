@@ -104,7 +104,7 @@ func storeError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, store.ErrConflict):
 		fail(w, http.StatusConflict, err.Error())
-	case errors.Is(err, store.ErrPath), errors.Is(err, store.ErrTooLarge):
+	case errors.Is(err, store.ErrPath), errors.Is(err, store.ErrTooLarge), errors.Is(err, store.ErrEncoding):
 		fail(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, fs.ErrNotExist):
 		fail(w, http.StatusNotFound, "page not found")
