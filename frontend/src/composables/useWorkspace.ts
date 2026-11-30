@@ -153,13 +153,16 @@ export function useWorkspace() {
   async function relocate(moves: [from: string, to: string][]) {
     moves = moves.filter(([from, to]) => from !== to);
     if (!moves.length) return;
-    if (moves.some(([, to]) => pages.value.some((p) => p.path === to))) throw new Error('That page already exists.');
+    if (moves.some(([, to]) => find(to))) throw new Error('That page already exists.');
     const moved = await mutate((state) => {
       for (const [from, to] of moves) {
         const page = state.pages.find((p) => p.path === from && !p.deleted);
-        if (!page || state.pages.some((p) => p.path === to)) throw new Error('Another tab changed this page.');
+        const target = state.pages.find((p) => p.path === to);
+        if (!page || (target && !target.deleted)) throw new Error('Another tab changed this page.');
+        // a pending deletion at the target becomes an overwrite of that file
+        if (target) Object.assign(target, { content: page.content, dirty: true, deleted: false });
         // sync writes the new file before deleting the old one
-        state.pages.unshift({ path: to, content: page.content, revision: '', dirty: true });
+        else state.pages.unshift({ path: to, content: page.content, revision: '', dirty: true });
         Object.assign(page, { deleted: true, dirty: true });
       }
     });
