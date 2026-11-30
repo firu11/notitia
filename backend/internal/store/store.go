@@ -28,7 +28,7 @@ const Index = "index.md"
 var (
 	ErrConflict = errors.New("page changed on the server; keep both versions")
 	ErrEncoding = errors.New("page is not UTF-8")
-	ErrPath     = errors.New("use a relative .md path without dots or empty directories")
+	ErrPath     = errors.New("use a relative .md path without hidden or empty directories")
 	ErrTooLarge = errors.New("page exceeds the 4 MiB limit")
 )
 
@@ -242,12 +242,9 @@ func validPath(name string) bool {
 	if len(name) > 512 || !strings.HasSuffix(name, ".md") || !fs.ValidPath(name) || strings.ContainsAny(name, "\\\x00\r\n") {
 		return false
 	}
-	// dots are reserved for the .md extension, so page URLs never collide with assets
-	if strings.Contains(strings.TrimSuffix(name, ".md"), ".") {
-		return false
-	}
 	for part := range strings.SplitSeq(name, "/") {
-		if strings.TrimSpace(part) != part {
+		// hidden names stay private to other tools, like the .notes- temp files
+		if strings.TrimSpace(part) != part || strings.HasPrefix(part, ".") {
 			return false
 		}
 	}

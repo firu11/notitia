@@ -11,8 +11,9 @@ func static(assets fs.FS) http.Handler {
 	files := http.FileServerFS(assets)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// page names cannot contain dots, so /school is the client route for school.md
-		if !strings.Contains(r.URL.Path, ".") {
+		// built files never end in .md, so page URLs such as /school.md cannot collide with them;
+		// anything else that is not a file, including old /school links, also opens the app
+		if info, err := fs.Stat(assets, strings.TrimPrefix(r.URL.Path, "/")); err != nil || info.IsDir() {
 			http.ServeFileFS(w, r, assets, "index.html")
 			return
 		}

@@ -21,21 +21,22 @@ export const conflictCopy = (page: LocalPage): LocalPage => ({
 
 // toPath turns a user-typed name into a page path, mirroring the server rules
 export function toPath(input: string) {
-  const page = input.trim();
-  if (page.length > 509 || /[.\\\0\r\n]/.test(page) || page.split('/').some((p) => !p || p.trim() !== p)) {
-    throw new Error('Use a relative path such as Projects/Idea, without dots or empty folders.');
+  // the name field hides .md, so a typed one is not doubled
+  const page = input.trim().replace(/\.md$/, '');
+  if (page.length > 509 || /[\\\0\r\n]/.test(page) || page.split('/').some((p) => !p || p.trim() !== p || p.startsWith('.'))) {
+    throw new Error('Use a relative path such as Projects/Idea, without hidden or empty folders.');
   }
   return `${page}.md`;
 }
 
-// pageURL maps school.md to /school and the index to /
-export const pageURL = (path: string) => (path === INDEX ? '/' : '/' + name(path).split('/').map(encodeURIComponent).join('/'));
+// pageURL maps school.md to /school.md and the index to /
+export const pageURL = (path: string) => (path === INDEX ? '/' : '/' + path.split('/').map(encodeURIComponent).join('/'));
 
-// urlPage maps /school to school.md and / to the index
+// urlPage maps /school.md to school.md and / to the index; old links without .md still work
 export function urlPage(pathname: string) {
   try {
     const page = decodeURIComponent(pathname.slice(1));
-    return page ? `${page}.md` : INDEX;
+    return !page ? INDEX : page.endsWith('.md') ? page : `${page}.md`;
   } catch {
     return '';
   }

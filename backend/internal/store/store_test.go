@@ -81,7 +81,7 @@ func TestPathConfinement(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	for _, name := range []string{"../bad.md", "/tmp/bad.md", ".hidden.md", "a/../b.md", "a//b.md", "a\\b.md", "no.txt", "a/.hidden/b.md", "a.b.md", "a.b/c.md"} {
+	for _, name := range []string{"../bad.md", "/tmp/bad.md", ".hidden.md", "a/../b.md", "a//b.md", "a\\b.md", "no.txt", "a/.hidden/b.md", "a/.md"} {
 		if _, err := s.Write(api.Page{Path: name}); !errors.Is(err, ErrPath) {
 			t.Errorf("%q: %v", name, err)
 		}
