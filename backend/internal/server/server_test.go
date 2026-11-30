@@ -118,6 +118,10 @@ func TestPageURLsServeApp(t *testing.T) {
 		if w.Code != 200 || w.Body.String() != want {
 			t.Fatalf("%s: %d %q", path, w.Code, w.Body)
 		}
+		// only hashed assets may be cached; the app shell must update on deploy
+		if immutable := strings.Contains(w.Header().Get("Cache-Control"), "immutable"); immutable != (want == "js") {
+			t.Fatalf("%s: Cache-Control %q", path, w.Header().Get("Cache-Control"))
+		}
 	}
 }
 

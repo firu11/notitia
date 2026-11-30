@@ -16,6 +16,10 @@ func static(assets fs.FS) http.Handler {
 			http.ServeFileFS(w, r, assets, "index.html")
 			return
 		}
+		// vite puts a content hash in every file name under /assets/
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "max-age=31536000, immutable")
+		}
 		files.ServeHTTP(w, r)
 	})
 }
