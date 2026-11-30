@@ -129,8 +129,15 @@ func TestExternalChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.List(); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, p.Path), []byte("external edit"), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	pages, err := s.List()
+	if err != nil || pages[0].Path != p.Path || pages[0].Revision == p.Revision {
+		t.Fatalf("list kept a stale revision: %v %v", pages, err)
 	}
 	if _, err := s.Write(api.Page{Path: p.Path, Content: "browser edit", Revision: p.Revision}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("external change was not detected: %v", err)
@@ -168,8 +175,10 @@ func TestListSkipsUnusableFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	pages, err := s.List()
-	if err != nil || len(pages) != 1 || pages[0].Path != "good.md" {
-		t.Fatalf("list: %v %v", pages, err)
+	for range 2 {
+		pages, err := s.List()
+		if err != nil || len(pages) != 1 || pages[0].Path != "good.md" {
+			t.Fatalf("list: %v %v", pages, err)
+		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"notes/internal/api"
@@ -35,6 +36,14 @@ var (
 type Store struct {
 	root *os.Root
 	mu   sync.Mutex
+	// revisions caches hashes so listing only reads files whose size or mtime changed
+	revisions map[string]revision
+}
+
+type revision struct {
+	size     int64
+	modified time.Time
+	hash     string
 }
 
 // Open opens a store confined to dir
@@ -67,6 +76,7 @@ func (s *Store) List() ([]api.PageInfo, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	pages := []api.PageInfo{}
+	seen := map[string]revision{}
 	err := fs.WalkDir(s.root.FS(), ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -77,18 +87,43 @@ func (s *Store) List() ([]api.PageInfo, error) {
 		if !d.Type().IsRegular() || !validPath(name) {
 			return nil
 		}
-		p, err := s.read(name)
-		// one unusable file must not stop sync for the whole notebook
-		if errors.Is(err, ErrTooLarge) || errors.Is(err, ErrEncoding) || errors.Is(err, fs.ErrNotExist) {
-			slog.Warn("skipping page", "path", name, "error", err)
+		info, err := d.Info()
+		if errors.Is(err, fs.ErrNotExist) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
+		if r, ok := s.revisions[name]; ok && r.size == info.Size() && r.modified.Equal(info.ModTime()) {
+			seen[name] = r
+			if r.hash != "" {
+				pages = append(pages, api.PageInfo{Path: name, Revision: r.hash})
+			}
+			return nil
+		}
+		// a change between Info and read leaves an old mtime here, so the next list reads again
+		r := revision{size: info.Size(), modified: info.ModTime()}
+		p, err := s.read(name)
+		// one unusable file must not stop sync for the whole notebook; an empty hash remembers to skip it
+		if errors.Is(err, ErrTooLarge) || errors.Is(err, ErrEncoding) {
+			slog.Warn("skipping page", "path", name, "error", err)
+			seen[name] = r
+			return nil
+		}
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		r.hash = p.Revision
+		seen[name] = r
 		pages = append(pages, api.PageInfo{Path: p.Path, Revision: p.Revision})
 		return nil
 	})
+	if err == nil {
+		s.revisions = seen
+	}
 	slices.SortFunc(pages, func(a, b api.PageInfo) int { return strings.Compare(a.Path, b.Path) })
 	return pages, err
 }
@@ -110,6 +145,8 @@ func (s *Store) Write(p api.Page) (api.Page, error) {
 	if old.Revision != p.Revision {
 		return api.Page{}, ErrConflict
 	}
+	// a coarse mtime could otherwise match the old file
+	delete(s.revisions, p.Path)
 
 	dir := path.Dir(p.Path)
 	if err := s.root.MkdirAll(dir, 0o700); err != nil {
@@ -154,6 +191,7 @@ func (s *Store) Delete(name, revision string) error {
 	if err := s.root.Remove(name); err != nil {
 		return err
 	}
+	delete(s.revisions, name)
 	// drop folders the page leaves empty; Remove refuses any that still hold files
 	for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
 		if s.root.Remove(dir) != nil {
