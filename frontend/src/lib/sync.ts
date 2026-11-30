@@ -1,5 +1,5 @@
 import { APIError, api } from './http';
-import { conflictCopy } from './pages';
+import { conflictCopy, type LocalPage } from './pages';
 import type { Workspace } from './vault';
 
 // synchronize uploads dirty pages, then replaces state with the server's pages,
@@ -48,4 +48,22 @@ export async function synchronize(state: Workspace): Promise<string[]> {
     }),
   );
   return notices;
+}
+
+const same = (a: LocalPage, b: LocalPage) => a.content === b.content && a.revision === b.revision && !!a.dirty === !!b.dirty && !!a.deleted === !!b.deleted;
+
+// merge combines a sync result with pages that changed locally while it ran.
+// before is the snapshot sync started from, synced its result, current the vault now.
+export function merge(before: LocalPage[], synced: LocalPage[], current: LocalPage[]) {
+  const start = new Map(before.map((page) => [page.path, page]));
+  const result = new Map(synced.map((page) => [page.path, page]));
+  for (const page of current) {
+    const old = start.get(page.path);
+    if (old && same(old, page)) continue;
+    // an edit on top of text the server now holds moves to the server's revision
+    const server = result.get(page.path);
+    if (old && server && page.revision === old.revision && server.content === old.content) page.revision = server.revision;
+    result.set(page.path, page);
+  }
+  return [...result.values()];
 }

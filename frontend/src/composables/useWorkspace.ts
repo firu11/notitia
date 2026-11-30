@@ -2,7 +2,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { Login } from '../api/types';
 import { APIError, api } from '../lib/http';
 import { INDEX, conflictCopy, pageURL, urlPage, type LocalPage } from '../lib/pages';
-import { synchronize } from '../lib/sync';
+import { merge, synchronize } from '../lib/sync';
 import { withVault, type Workspace } from '../lib/vault';
 
 const SAVED = 'Saved on this device';
@@ -27,6 +27,8 @@ export function useWorkspace() {
   // the server revision the draft is based on
   let base = '';
   let unsaved = false;
+  let queued: { path: string; content: string } | undefined;
+  let again = false;
   const syncing = ref(false);
   let syncTimer: ReturnType<typeof setTimeout> | undefined;
   let syncInterval: ReturnType<typeof setInterval> | undefined;
@@ -104,7 +106,15 @@ export function useWorkspace() {
     const previous = draft.value;
     const revision = base;
     draft.value = content;
+    // keystrokes made while a save waits for the vault join it, so writes never queue up
+    if (queued?.path === path) {
+      queued.content = content;
+      return;
+    }
+    const job = (queued = { path, content });
     await mutate((state) => {
+      if (queued === job) queued = undefined;
+      const { content } = job;
       const page = state.pages.find((p) => p.path === path);
       if (!page) {
         state.pages.push({ path, content, revision, dirty: true });
@@ -117,6 +127,8 @@ export function useWorkspace() {
       // keep the vault's revision only if it belongs to the text this edit started from
       Object.assign(page, { content, revision: page.content === previous ? page.revision : revision, dirty: true, deleted: false });
     });
+    // a failed save must not keep collecting keystrokes
+    if (queued === job) queued = undefined;
   }
 
   async function create(folder = '') {
@@ -164,7 +176,11 @@ export function useWorkspace() {
   }
 
   async function sync() {
-    if (syncing.value || screen.value !== 'notebook') return;
+    if (screen.value !== 'notebook') return;
+    if (syncing.value) {
+      again = true;
+      return;
+    }
     if (!navigator.onLine) {
       status.value = OFFLINE;
       return;
@@ -172,20 +188,31 @@ export function useWorkspace() {
     syncing.value = true;
     status.value = 'Syncing…';
     try {
-      await withVault(async (vault) => {
-        const state = await vault.read();
-        if (!state) return;
+      // one tab syncs at a time; the others pick up its result through the channel
+      const synced = await navigator.locks.request('notes-sync', { ifAvailable: true }, async (lock) => {
+        if (!lock) return false;
+        // the network part runs outside the vault lock, so edits keep saving meanwhile
+        const state = await withVault((vault) => vault.read());
+        if (!state) return true;
+        const before = structuredClone(state.pages);
         try {
           const notices = await synchronize(state);
           if (notices.length) notice.value = notices.join(' ');
         } finally {
-          await vault.write(state);
-          adopt(state.pages);
+          await withVault(async (vault) => {
+            const current = await vault.read();
+            // forgetting this device cleared the vault; do not recreate it
+            if (!current) return;
+            current.pages = merge(before, state.pages, current.pages);
+            await vault.write(current);
+            adopt(current.pages);
+          });
           channel.postMessage('changed');
         }
+        return true;
       });
       needsLogin.value = false;
-      status.value = 'All changes synced';
+      status.value = synced ? 'All changes synced' : SAVED;
     } catch (e) {
       if (e instanceof APIError && e.status === 401) {
         needsLogin.value = true;
@@ -198,6 +225,11 @@ export function useWorkspace() {
       }
     } finally {
       syncing.value = false;
+    }
+    // edits made during sync are uploaded right away rather than at the next interval
+    if (again) {
+      again = false;
+      await sync();
     }
   }
 
