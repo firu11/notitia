@@ -21,5 +21,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 FROM alpine:3.23
 COPY --from=backend /app/notes /usr/local/bin/notes
 COPY --from=frontend /app/dist /web
+# notes on the volume belong to an ordinary user, not root
+RUN install -d -o 1000 -g 1000 /data
+USER 1000:1000
 EXPOSE 8080
 ENTRYPOINT ["notes"]

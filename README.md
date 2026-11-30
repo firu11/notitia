@@ -16,7 +16,9 @@ Notes are plain `.md` files in a directory you own. No database, no proprietary 
 
 ## Quick start
 ```sh
+mkdir -p notes
 docker run -d -p 8080:8080 \
+  --user "$(id -u):$(id -g)" \
   -v "$PWD/notes:/data" \
   -e NOTES_USERNAME=you \
   -e NOTES_PASSWORD='a-long-password' \
@@ -28,6 +30,9 @@ releases, `:main` for the latest commit. To build locally, run `docker build -t 
 
 Serve it behind HTTPS: offline storage and service workers require a secure context. 
 For plain-HTTP testing on localhost, set `NOTES_SECURE_COOKIE=false`.
+
+The container runs as UID 1000 by default; `--user` makes it write files owned by you.
+The mounted directory must be writable by that user.
 
 **Back up the mounted directory.**
 
