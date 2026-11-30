@@ -26,11 +26,15 @@ func (s *Server) sharedPage(w http.ResponseWriter, r *http.Request) {
 
 // frontmatter returns the first share value of a leading YAML block and the Markdown after it
 func frontmatter(content string) (share, body string) {
-	rest, ok := strings.CutPrefix(content, "---\n")
+	nl := "\n"
+	if strings.HasPrefix(content, "---\r\n") {
+		nl = "\r\n"
+	}
+	rest, ok := strings.CutPrefix(content, "---"+nl)
 	if !ok {
 		return "", content
 	}
-	meta, body, ok := strings.Cut(rest, "\n---\n")
+	meta, body, ok := strings.Cut(rest, nl+"---"+nl)
 	if !ok {
 		return "", content
 	}

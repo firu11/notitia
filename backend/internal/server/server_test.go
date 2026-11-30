@@ -129,6 +129,7 @@ func TestSharedPages(t *testing.T) {
 	defer s.Close()
 	for _, p := range []api.Page{
 		{Path: "public.md", Content: "---\nshare: 0123456789abcdef\n---\n# Hello\n"},
+		{Path: "windows.md", Content: "---\r\nshare: 0123456789abcdef\r\n---\r\n# Hello\r\n"},
 		{Path: "weak.md", Content: "---\nshare: true\n---\nsecret\n"},
 		{Path: "private.md", Content: "secret\n"},
 	} {
@@ -146,6 +147,9 @@ func TestSharedPages(t *testing.T) {
 	var p api.Page
 	if err := json.NewDecoder(w.Body).Decode(&p); err != nil || w.Code != 200 || p.Content != "# Hello\n" || p.Revision != "" {
 		t.Fatalf("shared page: %d %+v", w.Code, p)
+	}
+	if w := get("windows.md", "0123456789abcdef"); w.Code != 200 || !strings.Contains(w.Body.String(), `"content":"# Hello\r\n"`) {
+		t.Fatalf("shared page with CRLF: %d %s", w.Code, w.Body)
 	}
 	for _, c := range [][2]string{{"public.md", "0123456789abcdeX"}, {"public.md", ""}, {"weak.md", "true"}, {"private.md", ""}, {"missing.md", "0123456789abcdef"}, {"../x.md", ""}} {
 		if w := get(c[0], c[1]); w.Code != 404 {
