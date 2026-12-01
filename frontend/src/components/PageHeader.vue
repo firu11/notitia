@@ -103,12 +103,11 @@ function cancel() {
     padding: 0.625rem 1rem;
   }
 
-  /* without the menu button, pad to the editor's 4.5rem text start directly */
+  /* without the menu button, keep the filename where it sits beside it */
   .readonly {
     padding-left: 4.5rem;
   }
 
-  /* align the filename with the editor's 4.5rem text start */
   .menu {
     display: inline-grid;
     margin-right: 1.25rem;

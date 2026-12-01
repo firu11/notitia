@@ -286,7 +286,7 @@ defineExpose({ focus: () => view?.focus() });
 @media (max-width: 47.5rem) {
   .markdown-editor {
     margin-top: 0.75rem;
-    padding: 0 1rem 0 4.5rem;
+    padding: 0 1rem 0 2.5rem;
   }
 
   .markdown-editor :deep(.cm-editor) {
