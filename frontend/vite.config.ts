@@ -37,8 +37,12 @@ self.addEventListener('fetch', event => {
   // page URLs such as /school all open the cached app shell
   const path = files.includes(url.pathname) ? url.pathname : event.request.mode === 'navigate' ? '/' : '';
   if (!path) return;
+  // the shell comes from the network while online so a new build shows on a normal reload;
+  // hashed assets never change, so the cache can answer them first
   event.respondWith(caches.open(cacheName).then(async cache =>
-    await cache.match(path) || fetch(event.request)
+    path === '/'
+      ? fetch(event.request).catch(() => cache.match('/'))
+      : await cache.match(path) || fetch(event.request)
   ));
 });
 `,
