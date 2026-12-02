@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import { StateField, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { linkPath, pageLinks } from './wikiLinks';
 
 class Bullet extends WidgetType {
   eq() {
@@ -78,6 +79,7 @@ const codeLastLine = Decoration.line({ class: 'md-code-line md-code-last' });
 const codeOnlyLine = Decoration.line({ class: 'md-code-line md-code-first md-code-last' });
 const taskCheck = Decoration.mark({ class: 'md-task-check' });
 const underline = Decoration.mark({ class: 'md-underline' });
+const missingPage = Decoration.mark({ class: 'md-link md-link-missing' });
 const ruleLine = Decoration.line({ class: 'md-rule-line' });
 const headingLines = [1, 2, 3, 4, 5, 6].map((level) => Decoration.line({ class: `md-heading md-h${level}` }));
 
@@ -88,7 +90,7 @@ const styles: Record<string, Decoration> = {
   InlineCode: Decoration.mark({ class: 'md-inline-code' }),
   Blockquote: Decoration.mark({ class: 'md-quote' }),
 };
-const marks = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo']);
+const marks = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo', 'WikiLinkMark']);
 const linkPattern = /^!?\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/;
 
 // safeURL returns an absolute URL for allowed protocols, or an empty string
@@ -201,6 +203,13 @@ function decorations(state: EditorState): DecorationSet {
           if (end > from + 1) add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end);
           return;
         }
+        case 'WikiLink': {
+          // links to missing pages stay dimmed and do nothing
+          const path = linkPath(doc.sliceString(from + 2, to - 2));
+          const exists = state.facet(pageLinks).paths.has(path);
+          add(exists ? Decoration.mark({ class: 'md-link', attributes: { 'data-page': path } }) : missingPage, from + 2, to - 2);
+          return;
+        }
         case 'URL': {
           // bare and <angle> autolinks; link destinations are handled with the link
           if (node.parent?.name === 'Link') return;
@@ -230,10 +239,11 @@ export const livePreview = [
     mousemove: showPointer,
     keydown: showPointer,
     keyup: showPointer,
-    click(event) {
-      const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href]');
+    click(event, view) {
+      const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href], [data-page]');
       if (!link || !(event.metaKey || event.ctrlKey)) return false;
-      window.open(link.dataset.href, '_blank', 'noopener,noreferrer');
+      if (link.dataset.page) view.state.facet(pageLinks).open(link.dataset.page);
+      else window.open(link.dataset.href, '_blank', 'noopener,noreferrer');
       event.preventDefault();
       return true;
     },

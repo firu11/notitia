@@ -63,6 +63,7 @@ async function focusEditor() {
 
 // the editor never shows the share line, so edits put it back
 const split = computed(() => splitShare(draft.value));
+const paths = computed(() => pages.value.map((p) => p.path));
 const shareURL = computed(() => {
   const id = shareID(draft.value);
   return id && `${location.origin}${pageURL(selected.value)}?share=${id}`;
@@ -146,7 +147,7 @@ async function reconnect(credentials: Login) {
       </Banner>
 
       <div class="scroll">
-        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="split[1]" :highlight="search" @change="edit" />
+        <MarkdownEditor v-if="selected" ref="editor" :key="selected" :content="split[1]" :highlight="search" :pages="paths" @change="edit" @open="select" />
         <section v-else class="empty">
           <p>No page selected.</p>
           <button @click="create()">Create your first page</button>

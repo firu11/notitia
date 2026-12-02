@@ -3,6 +3,7 @@ import type { Login } from '../api/types';
 import { APIError, api } from '../lib/http';
 import { INDEX, conflictCopy, pageURL, urlPage, type LocalPage } from '../lib/pages';
 import { merge, synchronize } from '../lib/sync';
+import { renameLinks } from '../editor/wikiLinks';
 import { withVault, type Workspace } from '../lib/vault';
 
 const SAVED = 'Saved on this device';
@@ -154,6 +155,7 @@ export function useWorkspace() {
     moves = moves.filter(([from, to]) => from !== to);
     if (!moves.length) return;
     if (moves.some(([, to]) => find(to))) throw new Error('That page already exists.');
+    const renamed = new Map<string, string>();
     const moved = await mutate((state) => {
       for (const [from, to] of moves) {
         const page = state.pages.find((p) => p.path === from && !p.deleted);
@@ -165,9 +167,20 @@ export function useWorkspace() {
         else state.pages.unshift({ path: to, content: page.content, revision: '', dirty: true });
         Object.assign(page, { deleted: true, dirty: true });
       }
+      // links to moved pages follow them
+      const targets = new Map(moves);
+      for (const page of state.pages) {
+        if (page.deleted) continue;
+        const content = renameLinks(page.content, targets);
+        if (content === page.content) continue;
+        renamed.set(page.path, page.content);
+        Object.assign(page, { content, dirty: true });
+      }
     });
     const current = moves.find(([from]) => from === selected.value);
     if (moved && current) select(current[1]);
+    // an open page whose links changed shows them, unless it has edits still saving
+    else if (moved && renamed.get(selected.value) === draft.value) draft.value = find(selected.value)!.content;
   }
 
   async function remove(path: string) {

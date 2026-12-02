@@ -8,6 +8,7 @@
     "build": "vue-tsc && vite build"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-markdown": "^6.3.3",
     "@codemirror/language": "^6.11.0",
@@ -15,6 +16,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.36.5",
     "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
     "@lucide/vue": "^1.82.0",
     "fflate": "^0.8.3",
     "idb": "^8.0.3",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { autocompletion } from '@codemirror/autocomplete';
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
@@ -10,15 +11,18 @@ import { tags } from '@lezer/highlight';
 import { formattingKeymap } from '../editor/formatting';
 import { frontmatter } from '../editor/frontmatter';
 import { livePreview } from '../editor/livePreview';
+import { completePages, pageLinks, wikiLinks } from '../editor/wikiLinks';
 import { settings } from '../lib/settings';
 
-const props = defineProps<{ content: string; readonly?: boolean; highlight?: string }>();
-const emit = defineEmits<{ change: [content: string] }>();
+const props = defineProps<{ content: string; readonly?: boolean; highlight?: string; pages?: string[] }>();
+const emit = defineEmits<{ change: [content: string]; open: [path: string] }>();
 const host = useTemplateRef('host');
 let view: EditorView | undefined;
 let applyingProps = false;
 const spellcheck = new Compartment();
 const matches = new Compartment();
+const links = new Compartment();
+const pages = () => pageLinks.of({ paths: new Set(props.pages), open: (path) => emit('open', path) });
 const attributes = () => EditorView.contentAttributes.of({ 'aria-label': 'Markdown editor', spellcheck: String(settings.spellcheck) });
 
 const highlight = HighlightStyle.define([
@@ -58,12 +62,14 @@ onMounted(() => {
       drawSelection(),
       EditorView.lineWrapping,
       EditorView.darkTheme.of(true),
-      markdown({ base: markdownLanguage, codeLanguages: languages, extensions: frontmatter }),
+      markdown({ base: markdownLanguage, codeLanguages: languages, extensions: [frontmatter, wikiLinks] }),
+      autocompletion({ override: [completePages], icons: false }),
       syntaxHighlighting(highlight),
       keymap.of([...formattingKeymap, ...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       livePreview,
       spellcheck.of(attributes()),
       matches.of(highlighter(props.highlight)),
+      links.of(pages()),
       EditorState.readOnly.of(props.readonly),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !applyingProps) emit('change', update.state.doc.toString());
@@ -93,6 +99,12 @@ watch(
 watch(
   () => props.highlight,
   (query) => view?.dispatch({ effects: matches.reconfigure(highlighter(query)) }),
+);
+
+// pages change on every save, so compare names
+watch(
+  () => props.pages?.join('\n'),
+  () => view?.dispatch({ effects: links.reconfigure(pages()) }),
 );
 
 onBeforeUnmount(() => view?.destroy());
@@ -227,8 +239,32 @@ defineExpose({ focus: () => view?.focus() });
     text-underline-offset: 0.1875rem;
   }
 
-  &.md-open-links .md-link {
+  .md-link-missing {
+    color: var(--muted);
+    text-decoration-style: dotted;
+  }
+
+  &.md-open-links .md-link:not(.md-link-missing) {
     cursor: pointer;
+  }
+
+  .cm-tooltip {
+    border: 1px solid var(--line);
+    border-radius: 0.25rem;
+    background: var(--control);
+  }
+
+  .cm-tooltip-autocomplete > ul {
+    font-family: var(--mono);
+
+    > li {
+      padding: 0.125rem 0.5rem;
+    }
+
+    > li[aria-selected] {
+      background: var(--selection);
+      color: var(--ink);
+    }
   }
 
   .md-quote {
