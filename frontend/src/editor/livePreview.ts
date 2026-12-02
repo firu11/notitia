@@ -197,7 +197,8 @@ function decorations(state: EditorState): DecorationSet {
           const end = from + 1 + match[1].length;
           markup(from, from + 1);
           markup(end, to);
-          add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end);
+          // mark decorations may not be empty, and throwing here would drop the keystroke
+          if (end > from + 1) add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end);
           return;
         }
         case 'URL': {
