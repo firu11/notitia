@@ -109,6 +109,34 @@ function commitRename(row: Row, enter = false) {
   if (enter && 'page' in row && row.page.path === props.selected) emit('done');
 }
 
+// dragging is the page being dragged; target is the folder under it, '' for the root
+const dragging = ref('');
+const target = ref<string>();
+
+function startDrag(event: DragEvent, path: string) {
+  dragging.value = path;
+  // Firefox only starts a drag that carries data
+  event.dataTransfer?.setData('text/plain', path);
+}
+
+function over(event: DragEvent, folder: string) {
+  if (!dragging.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  target.value = folder;
+}
+
+function drop(folder: string) {
+  const from = dragging.value;
+  endDrag();
+  if (from) emit('rename', from, name((folder && `${folder}/`) + from.split('/').pop()));
+}
+
+function endDrag() {
+  dragging.value = '';
+  target.value = undefined;
+}
+
 function showMenu(event: MouseEvent, row?: Row) {
   const create = (folder = '') => ({ label: 'New page', icon: Plus, action: () => emit('create', folder) });
   const rename = (row: Row) => ({ label: 'Rename', icon: Pencil, action: () => startRename(row) });
@@ -136,7 +164,15 @@ defineExpose({
       <input v-model="search" type="search" aria-label="Search pages" placeholder="Search pages…" @focus="focused = true" @blur="focused = false" @keydown.enter="openActive" @keydown.tab="step" @keydown.down="step($event, true)" @keydown.up="step($event, false)" />
       <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create', '')"><Plus aria-hidden="true" /></button>
     </div>
-    <nav ref="list" class="page-list" aria-label="Notebook files" @contextmenu="showMenu($event)">
+    <nav
+      ref="list"
+      class="page-list"
+      :class="{ target: target === '' }"
+      aria-label="Notebook files"
+      @contextmenu="showMenu($event)"
+      @dragover="over($event, '')"
+      @drop.prevent="drop('')"
+    >
       <template v-for="row in rows" :key="key(row)">
         <div v-if="editing === key(row)" class="row editing" :style="{ '--depth': row.depth }" @contextmenu.stop>
           <FolderOpen v-if="'folder' in row" class="icon" aria-hidden="true" />
@@ -156,8 +192,11 @@ defineExpose({
           :style="{ '--depth': row.depth }"
           :aria-expanded="search ? true : !collapsed.has(row.folder)"
           :title="row.folder"
+          :class="{ target: target === row.folder }"
           @click="toggle(row.folder)"
           @contextmenu.stop="showMenu($event, row)"
+          @dragover="over($event, row.folder)"
+          @drop.prevent.stop="drop(row.folder)"
         >
           <FolderOpen v-if="search || !collapsed.has(row.folder)" class="icon" aria-hidden="true" />
           <FolderIcon v-else class="icon" aria-hidden="true" />
@@ -172,8 +211,13 @@ defineExpose({
           :aria-current="row.page.path === selected ? 'page' : undefined"
           :disabled="busy"
           :title="row.page.path"
+          draggable="true"
           @click="emit('select', row.page.path)"
           @contextmenu.stop="showMenu($event, row)"
+          @dragstart="startDrag($event, row.page.path)"
+          @dragend="endDrag"
+          @dragover="over($event, parent(row).slice(0, -1))"
+          @drop.prevent.stop="drop(parent(row).slice(0, -1))"
         >
           <FileText v-if="row.page.content.trim()" class="icon" aria-hidden="true" />
           <File v-else class="icon" aria-hidden="true" />
@@ -226,6 +270,7 @@ defineExpose({
 .page-list {
   flex: 1;
   overflow-y: auto;
+  border-radius: 0.1875rem;
 }
 
 .row {
@@ -255,9 +300,16 @@ defineExpose({
   background: var(--control);
 }
 
+.page-list.target,
+.row.target,
 .page.highlighted {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
+}
+
+/* outside the list, where rows cannot paint over it */
+.page-list.target {
+  outline-offset: 0;
 }
 
 .icon,
