@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
-import { StateField, type EditorState, type Range } from '@codemirror/state';
+import { EditorState, StateField, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import type { SyntaxNode } from '@lezer/common';
 import { linkPath, pageLinks } from './wikiLinks';
 
 class Bullet extends WidgetType {
@@ -93,6 +94,28 @@ const styles: Record<string, Decoration> = {
 const marks = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark', 'QuoteMark', 'CodeInfo', 'WikiLinkMark']);
 const linkPattern = /^!?\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)$/;
 
+// columns is the rendered width of a list prefix; a hidden quote mark takes none
+function columns(text: string, hideQuotes: boolean, tabSize: number) {
+  let col = 0;
+  for (const ch of text) {
+    if (hideQuotes && ch === '>') continue;
+    col += ch === '\t' ? tabSize - (col % tabSize) : 1;
+  }
+  return col;
+}
+
+// itemTextAt is the first character of a list item's text, past its marker and checkbox
+function itemTextAt(doc: EditorState['doc'], item: SyntaxNode) {
+  const mark = item.firstChild;
+  if (!mark || mark.name !== 'ListMark') return item.from;
+  const lineEnd = doc.lineAt(mark.from).to;
+  const task = item.getChild('Task')?.getChild('TaskMarker');
+  if (task) return task.to + /^[ \t]*/.exec(doc.sliceString(task.to, lineEnd))![0].length;
+  const para = item.getChild('Paragraph');
+  if (para && para.from <= lineEnd) return para.from;
+  return mark.to < lineEnd && doc.sliceString(mark.to, mark.to + 1) === ' ' ? mark.to + 1 : mark.to;
+}
+
 // safeURL returns an absolute URL for allowed protocols, or an empty string
 function safeURL(value: string, protocols: string[]) {
   const url = URL.parse(value, location.origin);
@@ -103,6 +126,9 @@ function safeURL(value: string, protocols: string[]) {
 function decorations(state: EditorState): DecorationSet {
   const { doc, selection } = state;
   const ranges: Range<Decoration>[] = [];
+  const hangs = new Map<number, number>();
+  const codeLines = new Set<number>();
+  const tabSize = state.facet(EditorState.tabSize);
   const add = (decoration: Decoration, from: number, to = from) => ranges.push(decoration.range(from, to));
   const active = (from: number, to: number) => selection.ranges.some((r) => from <= doc.lineAt(r.to).to && to >= doc.lineAt(r.from).from);
   const markup = (from: number, to: number, visible = active(from, to)) => {
@@ -113,6 +139,17 @@ function decorations(state: EditorState): DecorationSet {
   syntaxTree(state).iterate({
     enter({ name, from, to, node }) {
       const current = active(from, to);
+      if (name === 'ListItem') {
+        const marker = doc.lineAt(from);
+        const last = doc.lineAt(to > from ? to - 1 : from);
+        const textAt = itemTextAt(doc, node);
+        for (let n = marker.number; n <= last.number; n++) {
+          const line = doc.line(n);
+          const prefix = n === marker.number ? doc.sliceString(line.from, textAt) : /^[ \t>]*/.exec(line.text)![0];
+          hangs.set(line.from, columns(prefix, !active(line.from, line.to), tabSize));
+        }
+        return;
+      }
       const heading = /^(ATX|Setext)Heading(\d)$/.exec(name);
       if (heading) {
         // an ATX heading with no text yet stays plain so typing "# " does not jump into the gutter
@@ -137,7 +174,9 @@ function decorations(state: EditorState): DecorationSet {
           const first = doc.lineAt(from).number;
           const last = doc.lineAt(to).number;
           for (let n = first; n <= last; n++) {
-            add(first === last ? codeOnlyLine : n === first ? codeFirstLine : n === last ? codeLastLine : codeLine, doc.line(n).from);
+            const line = doc.line(n);
+            codeLines.add(line.from);
+            add(first === last ? codeOnlyLine : n === first ? codeFirstLine : n === last ? codeLastLine : codeLine, line.from);
           }
           return;
         }
@@ -221,6 +260,10 @@ function decorations(state: EditorState): DecorationSet {
       }
     },
   });
+  // wrapped list lines hang under the text, not the marker; code lines keep their own padding
+  for (const [from, cols] of hangs) {
+    if (cols && !codeLines.has(from)) add(Decoration.line({ attributes: { style: `--list-indent:${cols}ch` } }), from);
+  }
   return Decoration.set(ranges, true);
 }
 

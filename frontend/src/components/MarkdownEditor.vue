@@ -141,9 +141,11 @@ defineExpose({ focus: () => view?.focus() });
     caret-color: var(--ink);
   }
 
+  /* wrapped list lines hang under the text; the first line stays put */
   .cm-line {
     position: relative;
     padding: 0;
+    text-indent: var(--list-indent, 0px) hanging;
   }
 
   .cm-selectionBackground {
