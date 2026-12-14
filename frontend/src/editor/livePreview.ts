@@ -473,10 +473,13 @@ function decorations(state: EditorState): DecorationSet {
           }
           return;
         }
-        case 'HorizontalRule':
-          add(ruleLine, doc.lineAt(from).from);
-          markup(from, to, active(from, to));
+        case 'HorizontalRule': {
+          // the rule replaces its syntax, so a touched line shows only the dashes
+          const visible = active(from, to);
+          if (!visible) add(ruleLine, doc.lineAt(from).from);
+          markup(from, to, visible);
           return false;
+        }
         case 'HTMLTag': {
           // Markdown has no underline syntax, so render <u> up to its closing tag
           if (doc.sliceString(from, to).toLowerCase() !== '<u>') return;

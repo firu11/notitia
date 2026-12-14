@@ -344,8 +344,9 @@ defineExpose({ focus: () => view?.focus() });
     background: color-mix(in oklch, var(--pending) 35%, transparent);
   }
 
+  /* a hairline through the middle of the line, where the hidden --- sits */
   .md-rule-line {
-    border-bottom: 1px solid var(--line);
+    background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
   }
 }
 
