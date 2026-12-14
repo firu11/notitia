@@ -3,7 +3,7 @@ import { ref, useTemplateRef, watch } from 'vue';
 import { Download, Link, Menu, Trash2 } from '@lucide/vue';
 import { name } from '../lib/pages';
 
-const props = defineProps<{ path: string; busy?: boolean; shared?: boolean; readonly?: boolean }>();
+const props = defineProps<{ path: string; shared?: boolean; readonly?: boolean }>();
 const emit = defineEmits<{ rename: [name: string]; download: []; share: []; remove: []; toggleSidebar: []; done: [] }>();
 const filename = ref('');
 const input = useTemplateRef('input');
@@ -47,7 +47,7 @@ function cancel() {
         <template v-if="!readonly">
           <button class="icon-button quiet" :class="{ shared }" aria-label="Share" :aria-pressed="shared" @click="emit('share')"><Link aria-hidden="true" /></button>
           <button class="icon-button quiet" aria-label="Download" @click="emit('download')"><Download aria-hidden="true" /></button>
-          <button class="icon-button quiet delete" aria-label="Delete" :disabled="busy" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
+          <button class="icon-button quiet delete" aria-label="Delete" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
         </template>
       </template>
     </div>

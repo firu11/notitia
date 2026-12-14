@@ -5,7 +5,7 @@ import { name, shareID, type LocalPage } from '../lib/pages';
 import { cycleTheme, settings, themes } from '../lib/settings';
 import ContextMenu from './ContextMenu.vue';
 
-const props = defineProps<{ pages: LocalPage[]; selected: string; busy: boolean; open: boolean; status: string; pending: number; syncing: boolean }>();
+const props = defineProps<{ pages: LocalPage[]; selected: string; open: boolean; status: string; pending: number; syncing: boolean }>();
 const emit = defineEmits<{
   select: [path: string];
   create: [folder: string];
@@ -162,7 +162,7 @@ defineExpose({
   <aside class="sidebar" :class="{ open }" aria-label="Pages">
     <div class="tools">
       <input v-model="search" type="search" aria-label="Search pages" placeholder="Search pages…" @focus="focused = true" @blur="focused = false" @keydown.enter="openActive" @keydown.tab="step" @keydown.down="step($event, true)" @keydown.up="step($event, false)" />
-      <button class="icon-button" aria-label="New page" title="New page" :disabled="busy" @click="emit('create', '')"><Plus aria-hidden="true" /></button>
+      <button class="icon-button" aria-label="New page" title="New page" @click="emit('create', '')"><Plus aria-hidden="true" /></button>
     </div>
     <nav
       ref="list"
@@ -209,7 +209,6 @@ defineExpose({
           :class="{ highlighted: focused && search && row.page.path === matches[highlighted] }"
           :style="{ '--depth': row.depth }"
           :aria-current="row.page.path === selected ? 'page' : undefined"
-          :disabled="busy"
           :title="row.page.path"
           draggable="true"
           @click="emit('select', row.page.path)"

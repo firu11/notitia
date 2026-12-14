@@ -15,7 +15,7 @@ import ShareDialog from './ShareDialog.vue';
 import SignInDialog from './SignInDialog.vue';
 
 const workspace = useWorkspace();
-const { screen, pages, selected, draft, saving, pending, status, syncing, error, notice, needsLogin, signingIn } = workspace;
+const { screen, pages, selected, draft, pending, status, syncing, error, notice, needsLogin, signingIn } = workspace;
 const sidebarOpen = ref(false);
 const reconnecting = ref(false);
 const settingsOpen = ref(false);
@@ -111,9 +111,8 @@ async function reconnect(credentials: Login) {
       v-model:search="search"
       :pages="pages"
       :selected="selected"
-      :busy="saving > 0"
       :open="sidebarOpen"
-      :status="saving ? 'Saving on this device…' : status"
+      :status="status"
       :pending="pending"
       :syncing="syncing"
       @select="select"
@@ -130,7 +129,6 @@ async function reconnect(credentials: Login) {
     <main class="pane">
       <PageHeader
         :path="selected"
-        :busy="saving > 0"
         :shared="!!shareURL"
         @rename="rename(selected, $event)"
         @download="download"
