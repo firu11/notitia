@@ -122,7 +122,7 @@ function safeURL(value: string, protocols: string[]) {
   return url && protocols.includes(url.protocol) ? url.href : '';
 }
 
-// decorations renders Markdown formatting, revealing syntax on lines touched by the selection
+// decorations renders Markdown formatting, revealing syntax of elements touched by the selection
 function decorations(state: EditorState): DecorationSet {
   const { doc, selection } = state;
   const ranges: Range<Decoration>[] = [];
@@ -130,15 +130,17 @@ function decorations(state: EditorState): DecorationSet {
   const codeLines = new Set<number>();
   const tabSize = state.facet(EditorState.tabSize);
   const add = (decoration: Decoration, from: number, to = from) => ranges.push(decoration.range(from, to));
+  // block syntax shows on touched lines, inline syntax only while the selection touches its element
   const active = (from: number, to: number) => selection.ranges.some((r) => from <= doc.lineAt(r.to).to && to >= doc.lineAt(r.from).from);
-  const markup = (from: number, to: number, visible = active(from, to)) => {
+  const inside = (from: number, to: number) => selection.ranges.some((r) => from <= r.to && to >= r.from);
+  const markup = (from: number, to: number, visible: boolean) => {
     if (to > from) add(visible ? syntax : hidden, from, to);
   };
 
   // ponytail: rebuilds the whole document; switch to visible ranges if large notes get slow
   syntaxTree(state).iterate({
     enter({ name, from, to, node }) {
-      const current = active(from, to);
+      const current = inside(from, to);
       if (name === 'ListItem') {
         const marker = doc.lineAt(from);
         const last = doc.lineAt(to > from ? to - 1 : from);
@@ -163,7 +165,9 @@ function decorations(state: EditorState): DecorationSet {
       if (style) add(style, from, to);
       if (marks.has(name)) {
         const parent = node.parent;
-        markup(from, to, parent?.name === 'FencedCode' ? active(parent.from, parent.to) : current);
+        if (parent?.name === 'FencedCode') markup(from, to, active(parent.from, parent.to));
+        else if (name === 'QuoteMark' || !parent) markup(from, to, active(from, to));
+        else markup(from, to, inside(parent.from, parent.to));
         return;
       }
 
@@ -185,7 +189,7 @@ function decorations(state: EditorState): DecorationSet {
           return;
         case 'HeaderMark':
           // leading ATX hashes are handled with the heading
-          if (from !== node.parent?.from || node.parent.name.startsWith('Setext')) markup(from, to);
+          if (from !== node.parent?.from || node.parent.name.startsWith('Setext')) markup(from, to, active(from, to));
           return false;
         case 'ListMark':
           if (!current && /^[-+*]$/.test(doc.sliceString(from, to))) add(bullet, from, to);
@@ -194,7 +198,7 @@ function decorations(state: EditorState): DecorationSet {
         case 'TaskMarker': {
           const checked = doc.sliceString(from, to) !== '[ ]';
           if (!current) add(Decoration.replace({ widget: new Checkbox(checked, from) }), from, to);
-          else if (!checked) markup(from, to);
+          else if (!checked) markup(from, to, true);
           else {
             add(syntax, from, from + 1);
             add(taskCheck, from + 1, to - 1);
@@ -204,7 +208,7 @@ function decorations(state: EditorState): DecorationSet {
         }
         case 'HorizontalRule':
           add(ruleLine, doc.lineAt(from).from);
-          markup(from, to);
+          markup(from, to, active(from, to));
           return false;
         case 'HTMLTag': {
           // Markdown has no underline syntax, so render <u> up to its closing tag
@@ -212,7 +216,7 @@ function decorations(state: EditorState): DecorationSet {
           let close = node.nextSibling;
           while (close && !(close.name === 'HTMLTag' && doc.sliceString(close.from, close.to).toLowerCase() === '</u>')) close = close.nextSibling;
           if (!close) return;
-          const visible = active(from, close.to);
+          const visible = inside(from, close.to);
           markup(from, to, visible);
           markup(close.from, close.to, visible);
           if (close.from > to) add(underline, to, close.from);
@@ -227,7 +231,7 @@ function decorations(state: EditorState): DecorationSet {
             add(Decoration.replace({ widget }), from, to);
             return false;
           }
-          markup(from, to);
+          markup(from, to, true);
           add(Decoration.widget({ widget, side: 1 }), to);
           return false;
         }
@@ -236,8 +240,8 @@ function decorations(state: EditorState): DecorationSet {
           const href = match && safeURL(match[2], ['http:', 'https:', 'mailto:']);
           if (!href) return;
           const end = from + 1 + match[1].length;
-          markup(from, from + 1);
-          markup(end, to);
+          markup(from, from + 1, current);
+          markup(end, to, current);
           // mark decorations may not be empty, and throwing here would drop the keystroke
           if (end > from + 1) add(Decoration.mark({ class: 'md-link', attributes: { 'data-href': href } }), from + 1, end);
           return;

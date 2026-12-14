@@ -22,10 +22,12 @@ notes are ordinary Markdown files, not database records.
 
 - Match SilverBullet's editing behavior, not its branding or unrelated features.
   CodeMirror 6 is the shared foundation; reuse existing libraries where practical.
-- Render formatting immediately, including on the active line. Cursor presence
-  reveals that line's Markdown syntax; it does not turn off formatting.
+- Render formatting immediately, including on the active line. Like
+  SilverBullet, inline syntax (emphasis, code, links, images, list and task
+  markers) appears only while the cursor touches that element; headings,
+  quotes, and rules reveal syntax per line. It never turns off formatting.
 - Example: `**bold text**` stays bold while editing, with red asterisks.
-  Hide the asterisks when the cursor leaves the line.
+  Hide the asterisks when the cursor leaves the bold text.
 - Inside a fenced code block, keep both fences and the language label visible
   whenever the cursor is anywhere in that block, including blank lines.
 - Heading hashes belong in a fixed gutter. They must never shift heading text
@@ -33,8 +35,8 @@ notes are ordinary Markdown files, not database records.
   Leave only one space between the hashes and the heading text.
 - Render unordered-list bullets as small, dimmed squares, not circles.
   Dim ordered-list numbers too.
-- Task items show raw Markdown on the active line and a styled, clickable
-  checkbox off the active line. Never show both representations together.
+- Task items show raw Markdown while the cursor touches the task marker and a
+  styled, clickable checkbox otherwise. Never show both representations together.
   Reserve the same width as the Markdown marker so task text does not shift.
 - Default to dark mode. No logo, marketing copy, or decorative chrome.
 - Take control styling cues from git-calendar.org: compact neutral surfaces,
