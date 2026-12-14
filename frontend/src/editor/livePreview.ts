@@ -1,3 +1,4 @@
+import { redo, undo } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
 import { EditorState, StateField, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
@@ -63,6 +64,268 @@ class Checkbox extends WidgetType {
     return input;
   }
   ignoreEvent() {
+    return true;
+  }
+}
+
+// a table's alignment comes from its delimiter row, e.g. |:--|:-:|--:|
+function alignments(row: string): string[] {
+  return row
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => {
+      const c = cell.trim();
+      return c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : c.startsWith(':') ? 'left' : '';
+    });
+}
+
+// cells splits a row at its pipes; an empty cell has no node
+function cells(row: SyntaxNode) {
+  const cells: (SyntaxNode | undefined)[] = [undefined];
+  for (let child = row.firstChild; child; child = child.nextSibling) {
+    if (child.name === 'TableDelimiter') cells.push(undefined);
+    else cells[cells.length - 1] = child;
+  }
+  if (row.firstChild?.name === 'TableDelimiter') cells.shift();
+  if (row.lastChild?.name === 'TableDelimiter') cells.pop();
+  return cells;
+}
+
+// inline renders a cell's Markdown into parent, dropping syntax marks
+function inline(doc: EditorState['doc'], node: SyntaxNode, parent: HTMLElement) {
+  let pos = node.from;
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    parent.append(doc.sliceString(pos, child.from));
+    pos = child.to;
+    if (marks.has(child.name) || child.name === 'LinkMark' || (child.name === 'URL' && node.name === 'Link')) continue;
+    if (child.name === 'Escape') {
+      parent.append(doc.sliceString(child.from + 1, child.to));
+      continue;
+    }
+    const span = document.createElement('span');
+    const style = styles[child.name];
+    if (style) span.className = style.spec.class;
+    if (child.name === 'Link') {
+      const match = linkPattern.exec(doc.sliceString(child.from, child.to));
+      const href = match && safeURL(match[2], ['http:', 'https:', 'mailto:']);
+      if (href) {
+        span.className = 'md-link';
+        span.dataset.href = href;
+      }
+    }
+    inline(doc, child, span);
+    parent.append(span);
+  }
+  parent.append(doc.sliceString(pos, node.to));
+}
+
+const rowsOf = (table: SyntaxNode) => [...table.getChildren('TableHeader'), ...table.getChildren('TableRow')];
+// a typed pipe stays inside its cell
+const escapePipes = (text: string) => text.replace(/\n/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim();
+
+// tableAt finds the table a widget shows in the current document
+function tableAt(view: EditorView, dom: HTMLElement) {
+  const line = view.state.doc.lineAt(view.posAtDOM(dom));
+  let table: SyntaxNode | undefined;
+  syntaxTree(view.state).iterate({
+    from: line.from,
+    to: line.to,
+    enter: (n) => {
+      if (table) return false;
+      if (n.name === 'Table') table = n.node;
+    },
+  });
+  return table;
+}
+
+// cellAt is the position of a DOM cell in the table's Markdown
+function cellAt(cell: HTMLTableCellElement) {
+  return { row: (cell.parentElement as HTMLTableRowElement).rowIndex, column: cell.cellIndex };
+}
+
+// writeCell rewrites the cell's row with new text, keeping cells past the header
+function writeCell(view: EditorView, dom: HTMLElement, cell: HTMLTableCellElement) {
+  const table = tableAt(view, dom);
+  const { row, column } = cellAt(cell);
+  const rows = table && rowsOf(table);
+  if (!rows?.[row]) return;
+  const { doc } = view.state;
+  const parts = cells(rows[row]).map((node) => (node ? doc.sliceString(node.from, node.to) : ''));
+  while (parts.length < cells(rows[0]).length) parts.push('');
+  parts[column] = escapePipes(cell.textContent ?? '');
+  view.dispatch({ changes: { from: rows[row].from, to: rows[row].to, insert: `| ${parts.join(' | ')} |` }, userEvent: 'input.type' });
+}
+
+// focusAfterRender is the cell to edit once a table with a new row renders
+let focusAfterRender: { from: number; row: number; column: number } | undefined;
+
+// addRow appends an empty row and edits its cell in the given column
+function addRow(view: EditorView, dom: HTMLElement, column: number) {
+  const table = tableAt(view, dom);
+  if (!table) return;
+  const line = view.state.doc.lineAt(table.to);
+  const prefix = /^[ \t>]*/.exec(line.text)![0];
+  const columns = cells(rowsOf(table)[0]).length;
+  focusAfterRender = { from: table.from, row: rowsOf(table).length, column };
+  view.dispatch({ changes: { from: line.to, insert: `\n${prefix}|${'  |'.repeat(columns)}` }, userEvent: 'input' });
+}
+
+// source is the Markdown of a cell, or an empty string for a missing cell
+function source(view: EditorView, dom: HTMLElement, cell: HTMLTableCellElement) {
+  const table = tableAt(view, dom);
+  const { row, column } = cellAt(cell);
+  const node = table && rowsOf(table)[row] && cells(rowsOf(table)[row])[column];
+  return node ? view.state.doc.sliceString(node.from, node.to) : '';
+}
+
+// sourceOffset maps a caret offset in a cell's rendered text into its Markdown, which also has syntax marks
+function sourceOffset(markdown: string, rendered: string, offset: number) {
+  for (let i = 0, j = 0; i < markdown.length && j < rendered.length; i++) {
+    if (markdown[i] !== rendered[j]) continue;
+    if (j === offset) return i;
+    j++;
+  }
+  return markdown.length;
+}
+
+// edit shows a cell's Markdown for editing, with the caret at the clicked point or at the end
+function edit(view: EditorView, dom: HTMLElement, cell: HTMLTableCellElement | undefined, x?: number, y?: number) {
+  if (!cell) return;
+  let offset = Infinity;
+  const point = x === undefined ? null : document.caretPositionFromPoint?.(x, y!);
+  if (point && cell.contains(point.offsetNode)) {
+    const before = document.createRange();
+    before.setStart(cell, 0);
+    before.setEnd(point.offsetNode, point.offset);
+    offset = before.toString().length;
+  }
+  const rendered = cell.textContent ?? '';
+  const text = source(view, dom, cell);
+  // focusing first lets the previous cell render before this one shows its Markdown
+  cell.focus();
+  cell.textContent = text;
+  if (cell.firstChild) getSelection()?.collapse(cell.firstChild, sourceOffset(text, rendered, offset));
+}
+
+// follow opens a rendered link
+function follow(view: EditorView, link: HTMLElement) {
+  if (link.dataset.page) view.state.facet(pageLinks).open(link.dataset.page);
+  else window.open(link.dataset.href, '_blank', 'noopener,noreferrer');
+}
+
+// rendered is the widget each table DOM currently shows
+const rendered = new WeakMap<HTMLElement, Table>();
+
+// Table renders a GFM table whose cells are edited in place, one Markdown row at a time
+class Table extends WidgetType {
+  constructor(
+    readonly doc: EditorState['doc'],
+    readonly node: SyntaxNode,
+  ) {
+    super();
+  }
+  eq(other: Table) {
+    return this.doc.sliceString(this.node.from, this.node.to) === other.doc.sliceString(other.node.from, other.node.to);
+  }
+  // fill renders every cell, except the one being edited keeps its caret unless its Markdown changed elsewhere
+  fill(table: HTMLTableElement) {
+    const rows = rowsOf(this.node);
+    const delimiter = this.node.getChild('TableDelimiter');
+    const align = delimiter ? alignments(this.doc.sliceString(delimiter.from, delimiter.to)) : [];
+    rows.forEach((row, r) => {
+      const parts = cells(row);
+      [...table.rows[r].cells].forEach((cell, c) => {
+        const node = parts[c];
+        const text = node ? this.doc.sliceString(node.from, node.to) : '';
+        if (cell === document.activeElement) {
+          if (escapePipes(cell.textContent ?? '') !== text) cell.textContent = text;
+          return;
+        }
+        cell.replaceChildren();
+        cell.style.textAlign = align[c] ?? '';
+        if (node) inline(this.doc, node, cell);
+      });
+    });
+  }
+  // shape is the row and column count, which the DOM must match to be reused
+  shape() {
+    const rows = rowsOf(this.node);
+    return `${rows.length}x${cells(rows[0]).length}`;
+  }
+  toDOM(view: EditorView) {
+    const dom = document.createElement('div');
+    dom.className = 'md-table';
+    dom.dataset.shape = this.shape();
+    const table = dom.appendChild(document.createElement('table'));
+    const columns = cells(rowsOf(this.node)[0]).length;
+    // rows are cut or padded to the header's width, as GFM does
+    rowsOf(this.node).forEach((_, r) => {
+      const tr = (r ? (table.tBodies[0] ?? table.createTBody()) : table.createTHead()).insertRow();
+      for (let c = 0; c < columns; c++) tr.appendChild(document.createElement(r ? 'td' : 'th')).contentEditable = 'plaintext-only';
+    });
+    this.fill(table);
+    rendered.set(dom, this);
+
+    const cellOf = (event: Event) => (event.target as HTMLElement).closest<HTMLTableCellElement>('th, td') ?? undefined;
+    dom.addEventListener('mousedown', (event) => {
+      const cell = cellOf(event);
+      const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href], [data-page]');
+      if (!cell) {
+        // beside the table, the click puts the cursor at the end of the nearest row's Markdown, revealing it
+        const tr = [...table.rows].find((tr) => event.clientY < tr.getBoundingClientRect().bottom) ?? table.rows[table.rows.length - 1];
+        const row = rowsOf(tableAt(view, dom)!)[tr.rowIndex];
+        event.preventDefault();
+        view.focus();
+        view.dispatch({ selection: { anchor: view.state.doc.lineAt(row.to).to } });
+        return;
+      }
+      if (cell === document.activeElement) return;
+      event.preventDefault();
+      if (link && (event.metaKey || event.ctrlKey)) follow(view, link);
+      else edit(view, dom, cell, event.clientX, event.clientY);
+    });
+    dom.addEventListener('input', (event) => writeCell(view, dom, cellOf(event)!));
+    // a cell left behind renders again; this also runs while the view replaces the table, so it must not ask the view
+    dom.addEventListener('focusout', () => rendered.get(dom)?.fill(table));
+    dom.addEventListener('keydown', (event) => {
+      const cell = cellOf(event);
+      if (!cell) return;
+      const { row, column } = cellAt(cell);
+      const mod = event.metaKey || event.ctrlKey;
+      if (event.key === 'Tab') {
+        // Tab walks cells row by row; past the last cell it adds a row
+        const next = event.shiftKey ? column - 1 : column + 1;
+        if (next < 0) edit(view, dom, table.rows[row - 1]?.cells[columns - 1]);
+        else if (next < columns) edit(view, dom, table.rows[row].cells[next]);
+        else if (row + 1 < table.rows.length) edit(view, dom, table.rows[row + 1].cells[0]);
+        else addRow(view, dom, 0);
+      } else if (event.key === 'Enter') {
+        if (row + 1 < table.rows.length) edit(view, dom, table.rows[row + 1].cells[column]);
+        else addRow(view, dom, column);
+      } else if (event.key === 'Escape') {
+        // Escape opens the table's Markdown at the start of this row
+        const node = rowsOf(tableAt(view, dom)!)[row];
+        view.focus();
+        view.dispatch({ selection: { anchor: node.from } });
+      } else if (mod && event.key.toLowerCase() === 'z') (event.shiftKey ? redo : undo)(view);
+      else if (mod && event.key === 'y') redo(view);
+      else return;
+      event.preventDefault();
+    });
+
+    const pending = focusAfterRender;
+    if (pending?.from === this.node.from) {
+      focusAfterRender = undefined;
+      requestAnimationFrame(() => edit(view, dom, table.rows[pending.row]?.cells[pending.column]));
+    }
+    return dom;
+  }
+  // typing keeps the DOM, so the caret and any IME composition survive the rewritten row
+  updateDOM(dom: HTMLElement) {
+    if (dom.dataset.shape !== this.shape()) return false;
+    this.fill(dom.querySelector('table')!);
+    rendered.set(dom, this);
     return true;
   }
 }
@@ -172,6 +435,10 @@ function decorations(state: EditorState): DecorationSet {
       }
 
       switch (name) {
+        case 'Table':
+          if (active(from, to)) return;
+          add(Decoration.replace({ widget: new Table(doc, node), block: true }), doc.lineAt(from).from, doc.lineAt(to).to);
+          return false;
         case 'Frontmatter':
         case 'FencedCode':
         case 'CodeBlock': {
@@ -289,8 +556,7 @@ export const livePreview = [
     click(event, view) {
       const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href], [data-page]');
       if (!link || !(event.metaKey || event.ctrlKey)) return false;
-      if (link.dataset.page) view.state.facet(pageLinks).open(link.dataset.page);
-      else window.open(link.dataset.href, '_blank', 'noopener,noreferrer');
+      follow(view, link);
       event.preventDefault();
       return true;
     },

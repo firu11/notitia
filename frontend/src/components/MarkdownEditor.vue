@@ -311,6 +311,34 @@ defineExpose({ focus: () => view?.focus() });
     vertical-align: middle;
   }
 
+  /* scrolls sideways on narrow screens instead of squeezing columns */
+  .md-table {
+    overflow-x: auto;
+    padding-block: 0.25rem;
+
+    table {
+      border-collapse: collapse;
+      line-height: 1.5;
+    }
+
+    th,
+    td {
+      padding: 0.25rem 0.75rem;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+
+    th {
+      font-weight: 650;
+    }
+
+    :is(th, td):focus {
+      outline: none;
+      background: var(--hover);
+      caret-color: var(--accent);
+    }
+  }
+
   .md-match {
     border-radius: 0.125rem;
     background: color-mix(in oklch, var(--pending) 35%, transparent);
