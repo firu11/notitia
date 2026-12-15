@@ -71,6 +71,14 @@ func Open(dir string) (*Store, error) {
 // Close closes the store
 func (s *Store) Close() error { return s.root.Close() }
 
+// Exclusive runs fn while no page is being written; pages fn changes are read again
+func (s *Store) Exclusive(fn func() error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.revisions = nil
+	return fn()
+}
+
 // List returns every page's path and revision sorted by path, skipping symlinks and hidden entries
 func (s *Store) List() ([]api.PageInfo, error) {
 	s.mu.Lock()

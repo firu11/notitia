@@ -19,6 +19,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 # runtime: config defaults expect /data and /web
 FROM alpine:3.23
+# git backs up the notes when the volume is a git repository
+RUN apk add --no-cache git
 COPY --from=backend /app/notes /usr/local/bin/notes
 COPY --from=frontend /app/dist /web
 # notes on the volume belong to an ordinary user, not root

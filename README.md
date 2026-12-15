@@ -36,6 +36,47 @@ The mounted directory must be writable by that user.
 
 **Back up the mounted directory.**
 
+### Git backup
+If the mounted directory is a git repository with encryption set up, the server commits
+all changes every 5 minutes and on shutdown, fast-forwards to `origin`, and pushes the
+current branch. There is nothing to configure in the app; set up the repository once:
+
+```sh
+cd notes
+git init -b main
+git remote add origin https://x-access-token:<token>@github.com/you/notes-backup.git
+git config user.name notes
+git config user.email notes@localhost
+chown -R 1000:1000 .git   # the user the container runs as
+docker exec -w /data <container> notes git-filter init
+cp .git/notes-backup.key ~/somewhere-safe/   # without it the backup cannot be read
+```
+
+A fine-grained token needs only *Contents: write* on that repository; it is stored in `.git/config`.
+
+Notes are encrypted line by line, so editing one line stores a small diff. Each line is sealed
+with AES-256 in SIV mode (HMAC-SHA256 synthetic IV, CTR encryption), bound to its file path
+and the line before it, and padded to 16 bytes. The remote sees file names, commit times,
+line counts, and approximate line lengths, but not contents, and repeated lines such as `---`
+look different. Commits made before `git-filter init` stay unencrypted, so start with an empty
+repository.
+
+The filter is the `notes` binary, so run git commands that read or write files, such as
+`status` or `checkout`, inside the container. The server never merges. If the remote and
+the server have both changed, the backup stops with a warning in the log until you resolve
+it in the repository by hand. Until encryption is set up, each
+backup only logs a warning and nothing is committed or pushed.
+
+To restore, put the key into a new repository and check out the backup:
+
+```sh
+mkdir restored && cd restored && git init -b main
+cp ~/somewhere-safe/notes-backup.key .git/
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" -w /data --entrypoint sh \
+  ghcr.io/firu11/notes:latest -c 'notes git-filter init &&
+  git remote add origin <url> && git fetch origin && git checkout -f -B main origin/main'
+```
+
 ## Configuration
 | Variable              | Default | Description                                   |
 | --------------------- | ------- | --------------------------------------------- |

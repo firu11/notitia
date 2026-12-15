@@ -92,6 +92,7 @@ notes are ordinary Markdown files, not database records.
 ```text
 backend/cmd/notes/         Startup and graceful shutdown
 backend/internal/api/      Go wire types; source for tygo
+backend/internal/backup/   Encrypted git backup: commit, fast-forward, push, and filter
 backend/internal/config/   Environment configuration
 backend/internal/logging/  Logger and HTTP access log
 backend/internal/server/   HTTP API, authentication, built frontend serving

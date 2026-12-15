@@ -3,13 +3,16 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
+	"notes/internal/backup"
 	"notes/internal/config"
 	"notes/internal/logging"
 	"notes/internal/server"
@@ -17,6 +20,15 @@ import (
 )
 
 func main() {
+	// git runs the binary as the backup's encryption filter
+	if len(os.Args) > 1 && os.Args[1] == "git-filter" {
+		if err := backup.Filter(os.Args[2:], os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "notes git-filter:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -45,6 +57,12 @@ func main() {
 	}()
 	slog.Info("notes started", "addr", cfg.Addr, "data", cfg.DataDir)
 
+	var backups sync.WaitGroup
+	if backup.Enabled(cfg.DataDir) {
+		backups.Go(func() { backup.Run(ctx, cfg.DataDir, notes) })
+		slog.Info("git backup enabled", "every", backup.Interval.String())
+	}
+
 	<-ctx.Done()
 
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -52,5 +70,6 @@ func main() {
 	if err := srv.Shutdown(shutdown); err != nil {
 		panic(err)
 	}
+	backups.Wait()
 	slog.Info("notes stopped")
 }
