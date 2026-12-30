@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"notes/internal/api"
-	"notes/internal/config"
+	"notitia/internal/api"
+	"notitia/internal/config"
 )
 
 const (

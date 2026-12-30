@@ -1,4 +1,4 @@
-module notes
+module notitia
 
 go 1.27.3
 

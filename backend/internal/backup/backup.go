@@ -13,7 +13,7 @@ import (
 	"regexp"
 	"time"
 
-	"notes/internal/store"
+	"notitia/internal/store"
 )
 
 // Interval is the time between backups
@@ -56,8 +56,8 @@ func Run(ctx context.Context, dir string, notes *store.Store) {
 func Sync(ctx context.Context, dir string, notes *store.Store) error {
 	// notes must never reach the remote unencrypted
 	attr, err := git(ctx, dir, "check-attr", "filter", "--", "note.md")
-	if _, keyErr := os.Stat(filepath.Join(dir, KeyFile)); err != nil || keyErr != nil || attr != "note.md: filter: notes" {
-		return errors.New("encryption is not set up; run `notes git-filter init` in the notes directory")
+	if _, keyErr := os.Stat(filepath.Join(dir, KeyFile)); err != nil || keyErr != nil || attr != "note.md: filter: notitia" {
+		return errors.New("encryption is not set up; run `notitia git-filter init` in the notes directory")
 	}
 
 	branch, err := git(ctx, dir, "symbolic-ref", "--short", "HEAD")
@@ -67,7 +67,7 @@ func Sync(ctx context.Context, dir string, notes *store.Store) error {
 
 	err = notes.Exclusive(func() error {
 		// leftovers of interrupted atomic writes are not notes
-		if _, err := git(ctx, dir, "add", "-A", "--", ".", ":(exclude,glob)**/.notes-*"); err != nil {
+		if _, err := git(ctx, dir, "add", "-A", "--", ".", ":(exclude,glob)**/.notitia-*"); err != nil {
 			return err
 		}
 		if _, err := git(ctx, dir, "diff", "--cached", "--quiet"); err == nil {

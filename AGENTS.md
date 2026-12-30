@@ -1,4 +1,4 @@
-# Notes
+# Notitia
 
 A small, single-user, self-hosted Markdown notebook. Go serves a built
 Vue 3 + TypeScript frontend. The mounted filesystem is the source of truth:
@@ -90,7 +90,7 @@ notes are ordinary Markdown files, not database records.
 ## Structure
 
 ```text
-backend/cmd/notes/         Startup and graceful shutdown
+backend/cmd/notitia/       Startup and graceful shutdown
 backend/internal/api/      Go wire types; source for tygo
 backend/internal/backup/   Encrypted git backup: commit, fast-forward, push, and filter
 backend/internal/config/   Environment configuration

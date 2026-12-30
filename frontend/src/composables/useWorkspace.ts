@@ -33,7 +33,7 @@ export function useWorkspace() {
   const syncing = ref(false);
   let syncTimer: ReturnType<typeof setTimeout> | undefined;
   let syncInterval: ReturnType<typeof setInterval> | undefined;
-  const channel = new BroadcastChannel('notes-workspace');
+  const channel = new BroadcastChannel('notitia-workspace');
 
   const find = (path: string) => pages.value.find((p) => p.path === path && !p.deleted);
   // missing pages fall back to the index at /
@@ -205,7 +205,7 @@ export function useWorkspace() {
     status.value = 'Syncing…';
     try {
       // one tab syncs at a time; the others pick up its result through the channel
-      const synced = await navigator.locks.request('notes-sync', { ifAvailable: true }, async (lock) => {
+      const synced = await navigator.locks.request('notitia-sync', { ifAvailable: true }, async (lock) => {
         if (!lock) return false;
         // the network part runs outside the vault lock, so edits keep saving meanwhile
         const state = await withVault((vault) => vault.read());

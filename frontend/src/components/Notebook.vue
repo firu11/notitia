@@ -89,7 +89,7 @@ function download() {
 // exportAll zips this device's copy, so unsynced edits are included
 function exportAll() {
   const zip = zipSync(Object.fromEntries(pages.value.map((p) => [p.path, strToU8(p.content)])));
-  save(new Blob([zip], { type: 'application/zip' }), `notes-${new Date().toISOString().slice(0, 10)}.zip`);
+  save(new Blob([zip], { type: 'application/zip' }), `notitia-${new Date().toISOString().slice(0, 10)}.zip`);
 }
 
 async function reconnect(credentials: Login) {

@@ -17,14 +17,14 @@ type Config struct {
 	SecureCookie bool   `default:"true" split_words:"true"`
 }
 
-// Load reads NOTES_ environment variables
+// Load reads NOTITIA_ environment variables
 func Load() (Config, error) {
 	var c Config
-	if err := envconfig.Process("notes", &c); err != nil {
+	if err := envconfig.Process("notitia", &c); err != nil {
 		return c, err
 	}
 	if len(c.Password) < 12 {
-		return c, errors.New("NOTES_PASSWORD must contain at least 12 characters")
+		return c, errors.New("NOTITIA_PASSWORD must contain at least 12 characters")
 	}
 	return c, nil
 }

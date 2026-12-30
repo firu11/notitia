@@ -19,12 +19,15 @@ import (
 )
 
 // KeyFile holds the backup key inside the repository's .git directory, so it is never committed
-const KeyFile = ".git/notes-backup.key"
+const KeyFile = ".git/notitia-backup.key"
 
 // header marks an encrypted file; blobs without it pass through smudge unchanged
-const header = "notes-encrypted-v1"
+const header = "notitia-encrypted-v1"
 
-const attributes = "* filter=notes\n.gitattributes !filter\n"
+// legacyHeader marks files encrypted before the rename to Notitia
+const legacyHeader = "notes-encrypted-v1"
+
+const attributes = "* filter=notitia\n.gitattributes !filter\n"
 
 var errDecrypt = errors.New("cannot decrypt backup; wrong key or damaged file")
 
@@ -34,7 +37,7 @@ func Filter(args []string, in io.Reader, out io.Writer) error {
 		return Init(".")
 	}
 	if len(args) != 2 || (args[0] != "clean" && args[0] != "smudge") {
-		return errors.New("usage: notes git-filter init | clean <path> | smudge <path>")
+		return errors.New("usage: notitia git-filter init | clean <path> | smudge <path>")
 	}
 	key, err := readKey(".")
 	if err != nil {
@@ -74,9 +77,9 @@ func Init(dir string) error {
 
 	// required makes git fail rather than store a note unencrypted
 	for name, value := range map[string]string{
-		"filter.notes.clean":    fmt.Sprintf("'%s' git-filter clean %%f", exe),
-		"filter.notes.smudge":   fmt.Sprintf("'%s' git-filter smudge %%f", exe),
-		"filter.notes.required": "true",
+		"filter.notitia.clean":    fmt.Sprintf("'%s' git-filter clean %%f", exe),
+		"filter.notitia.smudge":   fmt.Sprintf("'%s' git-filter smudge %%f", exe),
+		"filter.notitia.required": "true",
 	} {
 		if _, err := git(context.Background(), dir, "config", name, value); err != nil {
 			return err
@@ -132,6 +135,9 @@ func encrypt(key []byte, path string, data []byte) []byte {
 
 func decrypt(key []byte, path string, data []byte) ([]byte, error) {
 	rest, ok := bytes.CutPrefix(data, []byte(header+"\n"))
+	if !ok {
+		rest, ok = bytes.CutPrefix(data, []byte(legacyHeader+"\n"))
+	}
 	if !ok {
 		// blobs committed before encryption stay readable
 		return data, nil

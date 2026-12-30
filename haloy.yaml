@@ -12,10 +12,10 @@ secret_providers:
       file: ./secrets.yaml
 
 env:
-  - name: NOTES_USERNAME
+  - name: NOTITIA_USERNAME
     from:
       secret: sops:prod:username
-  - name: NOTES_PASSWORD
+  - name: NOTITIA_PASSWORD
     from:
       secret: sops:prod:password
 

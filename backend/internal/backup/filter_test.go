@@ -26,6 +26,12 @@ func TestEncrypt(t *testing.T) {
 		t.Fatalf("plaintext: %q %v", opened, err)
 	}
 
+	// a file encrypted before the rename stays readable
+	legacy := legacyHeader + strings.TrimPrefix(string(encrypt(key, "a.md", []byte("old"))), header)
+	if opened, err := decrypt(key, "a.md", []byte(legacy)); err != nil || string(opened) != "old" {
+		t.Fatalf("legacy: %q %v", opened, err)
+	}
+
 	// a repeated line looks different each time
 	lines := strings.Split(string(encrypt(key, "a.md", []byte("x\n---\ny\n---\n"))), "\n")
 	if lines[2] == lines[4] {

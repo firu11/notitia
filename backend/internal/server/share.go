@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"notes/internal/api"
+	"notitia/internal/api"
 )
 
 // short share values such as "true" would make public links guessable

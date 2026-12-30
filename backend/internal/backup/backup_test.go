@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"notes/internal/api"
-	"notes/internal/store"
+	"notitia/internal/api"
+	"notitia/internal/store"
 )
 
 // TestMain lets git run this test binary as the encryption filter that Init configures
@@ -43,8 +43,8 @@ func TestSync(t *testing.T) {
 	remote, data, other := t.TempDir(), t.TempDir(), t.TempDir()
 	run(t, remote, "init", "--bare", "-b", "main")
 	run(t, data, "init", "-b", "main")
-	run(t, data, "config", "user.name", "notes")
-	run(t, data, "config", "user.email", "notes@localhost")
+	run(t, data, "config", "user.name", "notitia")
+	run(t, data, "config", "user.email", "notitia@localhost")
 	run(t, data, "remote", "add", "origin", remote)
 	if !Enabled(data) {
 		t.Fatal("backup not enabled for a git repository")
@@ -67,7 +67,7 @@ func TestSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	// a leftover temp file must stay out of the backup
-	if err := os.WriteFile(filepath.Join(data, ".notes-tmp"), nil, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(data, ".notitia-tmp"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 

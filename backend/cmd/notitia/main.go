@@ -12,18 +12,18 @@ import (
 	"syscall"
 	"time"
 
-	"notes/internal/backup"
-	"notes/internal/config"
-	"notes/internal/logging"
-	"notes/internal/server"
-	"notes/internal/store"
+	"notitia/internal/backup"
+	"notitia/internal/config"
+	"notitia/internal/logging"
+	"notitia/internal/server"
+	"notitia/internal/store"
 )
 
 func main() {
 	// git runs the binary as the backup's encryption filter
 	if len(os.Args) > 1 && os.Args[1] == "git-filter" {
 		if err := backup.Filter(os.Args[2:], os.Stdin, os.Stdout); err != nil {
-			fmt.Fprintln(os.Stderr, "notes git-filter:", err)
+			fmt.Fprintln(os.Stderr, "notitia git-filter:", err)
 			os.Exit(1)
 		}
 		return
@@ -55,7 +55,7 @@ func main() {
 			panic(err)
 		}
 	}()
-	slog.Info("notes started", "addr", cfg.Addr, "data", cfg.DataDir)
+	slog.Info("notitia started", "addr", cfg.Addr, "data", cfg.DataDir)
 
 	var backups sync.WaitGroup
 	if backup.Enabled(cfg.DataDir) {
@@ -71,5 +71,5 @@ func main() {
 		panic(err)
 	}
 	backups.Wait()
-	slog.Info("notes stopped")
+	slog.Info("notitia stopped")
 }

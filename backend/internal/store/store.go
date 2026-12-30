@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"notes/internal/api"
+	"notitia/internal/api"
 )
 
 // MaxSize is the largest page in bytes
@@ -160,7 +160,7 @@ func (s *Store) Write(p api.Page) (api.Page, error) {
 	if err := s.root.MkdirAll(dir, 0o700); err != nil {
 		return api.Page{}, err
 	}
-	tmp := path.Join(dir, ".notes-"+rand.Text())
+	tmp := path.Join(dir, ".notitia-"+rand.Text())
 	f, err := s.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return api.Page{}, err
@@ -251,7 +251,7 @@ func validPath(name string) bool {
 		return false
 	}
 	for part := range strings.SplitSeq(name, "/") {
-		// hidden names stay private to other tools, like the .notes- temp files
+		// hidden names stay private to other tools, like the .notitia- temp files
 		if strings.TrimSpace(part) != part || strings.HasPrefix(part, ".") {
 			return false
 		}

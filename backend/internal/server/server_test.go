@@ -10,9 +10,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"notes/internal/api"
-	"notes/internal/config"
-	"notes/internal/store"
+	"notitia/internal/api"
+	"notitia/internal/config"
+	"notitia/internal/store"
 )
 
 func TestAuthenticationAndAPI(t *testing.T) {

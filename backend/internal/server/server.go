@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"notes/internal/api"
-	"notes/internal/config"
-	"notes/internal/store"
+	"notitia/internal/api"
+	"notitia/internal/config"
+	"notitia/internal/store"
 )
 
 const contentSecurityPolicy = "default-src 'self'; " +
