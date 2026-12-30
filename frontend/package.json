@@ -9,24 +9,24 @@
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
-    "@codemirror/commands": "^6.8.1",
-    "@codemirror/lang-markdown": "^6.3.3",
-    "@codemirror/language": "^6.11.0",
-    "@codemirror/language-data": "^6.5.1",
-    "@codemirror/state": "^6.5.2",
-    "@codemirror/view": "^6.36.5",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@lezer/highlight": "^1.2.5",
     "@lezer/markdown": "^1.8.3",
-    "@lucide/vue": "^1.82.0",
-    "fflate": "^0.8.3",
-    "idb": "^8.0.3",
-    "vue": "^3.5.13"
+    "@lucide/vue": "^1.97.0",
+    "fflate": "^0.8.4",
+    "idb": "^8.0.4",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
-    "@vitejs/plugin-vue": "^6.0.0",
-    "typescript": "^5.8.3",
-    "vite": "^7.0.0",
-    "vue-tsc": "^3.0.0"
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.4.5"
   }
 }
