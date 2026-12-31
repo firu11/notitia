@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Login } from '../api/types';
 import { APIError, api } from '../lib/http';
 import { INDEX, conflictCopy, pageURL, urlPage, type LocalPage } from '../lib/pages';
@@ -33,6 +33,8 @@ export function useWorkspace() {
   const syncing = ref(false);
   let syncTimer: ReturnType<typeof setTimeout> | undefined;
   let syncInterval: ReturnType<typeof setInterval> | undefined;
+  let source: EventSource | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
   const channel = new BroadcastChannel('notitia-workspace');
 
   const find = (path: string) => pages.value.find((p) => p.path === path && !p.deleted);
@@ -296,6 +298,27 @@ export function useWorkspace() {
     if (saving.value || unsaved) event.preventDefault();
   }
 
+  // listen hears saves from other devices; a dropped stream retries unless the session is gone
+  function listen() {
+    clearTimeout(retry);
+    source?.close();
+    source = undefined;
+    if (screen.value !== 'notebook' || needsLogin.value) return;
+    const next = new EventSource('/api/events');
+    source = next;
+    next.onmessage = () => {
+      void sync();
+    };
+    next.onerror = () => {
+      if (next !== source || next.readyState !== EventSource.CLOSED) return;
+      source = undefined;
+      retry = setTimeout(listen, 3000);
+      void sync();
+    };
+  }
+
+  watch([screen, needsLogin], listen);
+
   onMounted(async () => {
     window.addEventListener('online', sync);
     window.addEventListener('popstate', navigate);
@@ -319,7 +342,9 @@ export function useWorkspace() {
 
   onUnmounted(() => {
     clearTimeout(syncTimer);
+    clearTimeout(retry);
     clearInterval(syncInterval);
+    source?.close();
     channel.close();
     window.removeEventListener('online', sync);
     window.removeEventListener('popstate', navigate);

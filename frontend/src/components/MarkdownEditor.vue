@@ -86,7 +86,8 @@ watch(
   (content) => {
     if (!view || view.state.doc.toString() === content) return;
     applyingProps = true;
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } });
+    // replace only the changed middle so a remote edit does not jump the cursor
+    view.dispatch({ changes: editSpan(view.state.doc.toString(), content) });
     applyingProps = false;
   },
 );
@@ -108,6 +109,30 @@ watch(
 );
 
 onBeforeUnmount(() => view?.destroy());
+
+const low = (text: string, i: number) => {
+  const code = text.charCodeAt(i);
+  return code >= 0xdc00 && code <= 0xdfff;
+};
+
+// editSpan is the smallest replacement of before with after, on UTF-16 boundaries
+function editSpan(before: string, after: string) {
+  let from = 0;
+  const max = Math.min(before.length, after.length);
+  while (from < max && before.charCodeAt(from) === after.charCodeAt(from)) from++;
+  let to = before.length;
+  let end = after.length;
+  while (to > from && end > from && before.charCodeAt(to - 1) === after.charCodeAt(end - 1)) {
+    to--;
+    end--;
+  }
+  if (from > 0 && (low(before, from) || low(after, from))) from--;
+  if (low(before, to) || low(after, end)) {
+    to++;
+    end++;
+  }
+  return { from, to, insert: after.slice(from, end) };
+}
 
 defineExpose({ focus: () => view?.focus() });
 </script>

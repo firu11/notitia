@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -47,8 +48,9 @@ func main() {
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           logging.AccessLog(server.New(cfg, notes, os.DirFS(cfg.WebDir))),
-		ReadHeaderTimeout: 5 * time.Second, // limits slow-header attacks
-		IdleTimeout:       time.Minute,     // closes unused keep-alive connections
+		ReadHeaderTimeout: 5 * time.Second,                                   // limits slow-header attacks
+		IdleTimeout:       time.Minute,                                       // closes unused keep-alive connections
+		BaseContext:       func(net.Listener) context.Context { return ctx }, // ends open streams on shutdown
 	}
 	go func() {
 		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {

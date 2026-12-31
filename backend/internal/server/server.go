@@ -31,6 +31,7 @@ type Server struct {
 	mu     sync.Mutex
 	logins int
 	window time.Time
+	hub    hub
 }
 
 // New returns the application handler
@@ -88,6 +89,7 @@ func (s *Server) writePage(w http.ResponseWriter, r *http.Request) {
 		storeError(w, err)
 		return
 	}
+	s.hub.publish()
 	reply(w, p)
 }
 
@@ -97,6 +99,7 @@ func (s *Server) deletePage(w http.ResponseWriter, r *http.Request) {
 		storeError(w, err)
 		return
 	}
+	s.hub.publish()
 	reply(w, struct{}{})
 }
 

@@ -1,7 +1,9 @@
 package server
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,9 +11,11 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"notitia/internal/api"
 	"notitia/internal/config"
+	"notitia/internal/logging"
 	"notitia/internal/store"
 )
 
@@ -107,6 +111,116 @@ func TestAuthenticationAndAPI(t *testing.T) {
 	if w.Code != 200 || w.Result().Cookies()[0].MaxAge >= 0 {
 		t.Fatalf("logout: %d", w.Code)
 	}
+}
+
+func TestEvents(t *testing.T) {
+	s, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	srv := httptest.NewServer(logging.AccessLog(New(config.Config{Username: "me", Password: "correct password"}, s, fstest.MapFS{})))
+	defer srv.Close()
+
+	res, err := http.Get(srv.URL + "/api/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anonymous events: %d", res.StatusCode)
+	}
+
+	body, err := json.Marshal(api.Login{Username: "me", Password: "correct password"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err = http.Post(srv.URL+"/api/login", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 200 || len(res.Cookies()) != 1 {
+		t.Fatalf("login: %d", res.StatusCode)
+	}
+	cookie := res.Cookies()[0]
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", srv.URL+"/api/events", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.AddCookie(cookie)
+	stream, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Body.Close()
+	if stream.StatusCode != 200 || stream.Header.Get("Content-Type") != "text/event-stream" {
+		t.Fatalf("events: %d %s", stream.StatusCode, stream.Header.Get("Content-Type"))
+	}
+	lines := make(chan string)
+	go func() {
+		defer close(lines)
+		sc := bufio.NewScanner(stream.Body)
+		for sc.Scan() {
+			lines <- sc.Text()
+		}
+	}()
+	wait := func(want string) {
+		t.Helper()
+		deadline := time.After(5 * time.Second)
+		for {
+			select {
+			case line, ok := <-lines:
+				if !ok {
+					t.Fatal("stream closed")
+				}
+				if line == want {
+					return
+				}
+			case <-deadline:
+				t.Fatalf("timed out waiting for %q", want)
+			}
+		}
+	}
+	wait(": ok")
+
+	call := func(method, path string, payload any) *http.Response {
+		t.Helper()
+		data, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, err := http.NewRequest(method, srv.URL+path, bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.AddCookie(cookie)
+		req.Header.Set("Origin", srv.URL)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	res = call("PUT", "/api/pages", api.Page{Path: "live.md", Content: "hello"})
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("write: %d", res.StatusCode)
+	}
+	wait("data: changed")
+	var saved api.Page
+	if err := json.NewDecoder(res.Body).Decode(&saved); err != nil {
+		t.Fatal(err)
+	}
+	res = call("DELETE", "/api/pages?"+url.Values{"path": {"live.md"}, "revision": {saved.Revision}}.Encode(), nil)
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("delete: %d", res.StatusCode)
+	}
+	wait("data: changed")
 }
 
 func TestPageURLsServeApp(t *testing.T) {
